@@ -148,8 +148,63 @@ def beat_grid(drums,hits):
         b=np.r_[b,b[-1]+dt]
     return np.round(b,5).tolist()
 
+def hd3(drums,hits):
+    """Affiner les familles sans déplacer, ajouter ou retirer de frappe."""
+    y=drums.mean(0)
+    refined=[]
+    pedal=[]
+    for j,(t,k) in enumerate(hits):
+        i=round(t*SR)
+        if k=='tom':
+            # Résonance après l'attaque. Réduire l'influence du coup précédent.
+            a=y[i+650:i+5200]
+            if len(a)>1800:
+                def spectrum(z):
+                    return abs(np.fft.rfft(z*np.hanning(len(z)),SR))[67:218]
+                p=spectrum(a)
+                if i>=len(a): p=np.maximum(0,p-.55*spectrum(y[i-len(a):i]))
+                hz=p.argmax()+67
+                k='tom1' if hz>=155 else 'tom2' if hz>=117 else 'tom3'
+            else: k='tom2'
+        if k=='hat':
+            # Une extinction rapide des aigus suggère une pédale enfoncée.
+            # Éviter les fenêtres recouvertes par un autre impact.
+            def treble(z):
+                return np.linalg.norm(np.fft.rfft(z*np.hanning(len(z)))[260:])
+            if i+6210<=len(y) and not any(.035<tt-t<.142 for tt,_ in hits[j+1:j+10]):
+                attack=treble(y[i:i+2200])
+                if attack>.01 and treble(y[i+4010:i+6210])<.28*attack:
+                    end=t+.32
+                    for tt,other in hits[j+1:j+22]:
+                        if tt>end: break
+                        if other=='hat':
+                            end=tt
+                            break
+                    pedal.append([t,end])
+        refined.append([t,k])
+    return refined,pedal
+
+def write_player(payload,out):
+    html=Path(__file__).with_name('player.html').read_text(encoding='utf8')
+    Path(out).write_text(html.replace('__SONG__',json.dumps(payload,allow_nan=False).replace('<',r'\u003c')),encoding='utf8')
+
+def upgrade(path,out):
+    """Conversion hors ligne des fichiers V1. Aucun JavaScript du fichier n'est exécuté."""
+    raw=Path(path).read_text(encoding='utf8').split('const song=',1)[1]
+    obj=json.JSONDecoder().raw_decode(raw)[0]
+    if len(obj['audio'])!=2: raise ValueError('Session V1 attendue')
+    with tempfile.TemporaryDirectory() as tmp:
+        paths=[Path(tmp)/name for name in ('band.mp3','kit.mp3','original.mp3')]
+        for p,audio in zip(paths,obj['audio']):
+            p.write_bytes(base64.b64decode(audio,validate=True))
+        obj['hits'],obj['pedal']=hd3(decode(paths[1]),obj['hits'])
+        ff('-f','mp3','-i',str(paths[0]),'-f','mp3','-i',str(paths[1]),'-filter_complex',
+           'amix=inputs=2:normalize=0','-c:a','libmp3lame','-b:a','192k',str(paths[2]))
+        obj['audio'].append(base64.b64encode(paths[2].read_bytes()).decode('ascii'))
+    write_player(obj,out)
+
 def export(title,x,d,hits,beats,out,description='Transcription IA'):
-    # Deux flux de même longueur, encodés avec les mêmes paramètres et lus sur la même horloge.
+    # Un seul flux actif à la fois pour ralentir sans désynchroniser les pistes.
     gain=.94/max(.94,np.max(abs(x)),np.max(abs(d)),np.max(abs(x-d)))
     def encode(y):
         with tempfile.TemporaryDirectory() as tmp:
@@ -157,10 +212,10 @@ def export(title,x,d,hits,beats,out,description='Transcription IA'):
             ff('-f','f32le','-ar',str(SR),'-ac','2','-i','-','-c:a','libmp3lame','-b:a','192k',str(path),
                data=(y.T*gain).astype('<f4').tobytes())
             return base64.b64encode(path.read_bytes()).decode('ascii')
-    payload=dict(title=title,hits=hits,beats=beats,duration=x.shape[1]/SR,label=description,
-                 audio=[encode(x-d),encode(d)])
-    html=Path(__file__).with_name('player.html').read_text(encoding='utf8')
-    Path(out).write_text(html.replace('__SONG__',json.dumps(payload,allow_nan=False).replace('<',r'\u003c')),encoding='utf8')
+    hits,pedal=hd3(d,hits)
+    payload=dict(title=title,hits=hits,pedal=pedal,beats=beats,duration=x.shape[1]/SR,label=description,
+                 audio=[encode(x-d),encode(d),encode(x)])
+    write_player(payload,out)
 
 def analyse(path,out='Session.html',debug=False):
     x=decode(path)
@@ -178,7 +233,10 @@ def analyse(path,out='Session.html',debug=False):
 
 if __name__=='__main__':
     import sys
-    analyse(sys.argv[1],*sys.argv[2:])
+    if sys.argv[1].lower().endswith('.html'):
+        upgrade(sys.argv[1],sys.argv[2])
+    else:
+        analyse(sys.argv[1],*sys.argv[2:])
 
 
 
