@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batterie · Session</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f8f6f0;background:#111418;font:15px "Segoe UI",sans-serif;--accent:#ffb655}
+main{width:min(1150px,96%);margin:auto;padding:16px 0}
+header,footer,.row,nav{display:flex;align-items:center;gap:14px}
+header,.row{justify-content:space-between}header{margin-bottom:14px}h1{font-size:clamp(18px,2.4vw,27px);margin:3px 0;overflow-wrap:anywhere}
+small{font-size:12px;color:#b9c1cb}#tag{color:var(--accent);font-weight:600;letter-spacing:1.6px;text-transform:uppercase}
+nav{gap:4px;background:#23272e;padding:4px;border-radius:12px;flex-shrink:0}
+button{color:#d8dce2;font:600 14px "Segoe UI";cursor:pointer;background:transparent;border:0;border-radius:9px;padding:10px 16px}
+button:hover{background:#373d47}button[aria-pressed=true]{background:#faf4e9;color:#16191e}
+section{border-radius:16px;background:#fcfaf5;overflow:hidden;color:#151c27}
+.row{padding:10px 20px 0;font-size:13px;font-weight:600}#tempo{color:#53606b}
+#sheet{width:100%;display:block}#kit{display:block;width:100%;height:clamp(265px,46vh,510px);background:radial-gradient(ellipse,#292e36,transparent 68%)}
+footer{padding:12px 18px;background:#22272e;border-radius:16px;font-variant-numeric:tabular-nums}
+#play{background:var(--accent);width:48px;height:48px;border-radius:50%;padding:0;color:#181d23;font-size:19px;flex-shrink:0}
+input{flex:1;min-width:40px;accent-color:var(--accent);cursor:pointer}#error{color:#ffc99a}
+.hot .light{opacity:.82}.light{opacity:0;transition:opacity .11s}.hot .light{transition:none}
+.hot .call{fill:#ffb655;font-weight:bold}
+@media(max-width:720px){header{align-items:flex-start;flex-direction:column;gap:6px}nav{width:100%}nav button{flex:1;padding:9px 3px}footer{gap:7px;padding:8px}footer small{display:none}.row{padding:8px 10px 0}}
+</style>
+<main>
+<header><div><small id="tag"></small><h1 id="name"></h1></div>
+<nav aria-label="Piste à écouter"><button aria-pressed="true">Original</button><button aria-pressed="false">Batterie seule</button><button aria-pressed="false">Sans batterie</button></nav></header>
+<section><div class="row"><span id="measure"></span><span id="tempo"></span></div>
+<svg id="sheet" viewBox="0 0 1120 167" role="img" aria-label="Partition de batterie, mesure en cours à gauche et suivante à droite"></svg></section>
+<svg id="kit" viewBox="0 0 910 403" role="img" aria-label="Batterie vue du dessus, les éléments s’allument à chaque frappe"></svg>
+<footer><button id="play" aria-label="Lecture">▶</button><span id="time">0:00</span><input id="seek" aria-label="Position dans le morceau" type="range" min="0" step=".001" value="0"><span id="end"></span><small>Espace · Lecture / pause</small></footer>
+<div role="alert" id="error"></div>
+</main>
+<script>
+'use strict';
+const song=__SONG__;
+const $=id=>document.getElementById(id);
+const {beats,hits,duration}=song;
+$('name').textContent=document.title=song.title;
+$('tag').textContent=song.label;
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+$('end').textContent=clock(duration);
+$('seek').max=duration;
+function indexAt(a,t,value=x=>x){
+ let lo=0,hi=a.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(value(a[mid])<=t)lo=mid+1;else hi=mid}
+ return lo-1
+}
+function pulse(t){
+ let i=Math.max(0,Math.min(beats.length-2,indexAt(beats,t)));
+ return Math.max(0,i+(t-beats[i])/(beats[i+1]-beats[i]))
+}
+const bars=(beats.length-1)/4, grid=Array.from({length:bars*16},()=>new Set());
+for(const [t,k] of hits)grid[Math.min(grid.length-1,Math.round(pulse(t)*4))].add(k);
+function line(x,y,a,b,w=1,color='currentColor'){
+ return '<path d="M'+x+' '+y+' L'+a+' '+b+'" stroke="'+color+'" stroke-width="'+w+'" fill="none"/>'
+}
+function ellipse(x,y,r,h,fill,extra=''){
+ return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="'+h+'" fill="'+fill+'" '+extra+'/>'
+}
+function label(x,y,t,size=15,attr=''){
+ return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="currentColor" '+attr+'>'+t+'</text>'
+}
+// Une voix rythmique. Têtes superposées pour les frappes simultanées.
+const levels={kick:116,snare:92,tom:80,hat:68,ride:74,bell:62,crash:56,clave:104};
+function rest(x,n){
+ if(n===4)return '<path transform="translate('+x+' 98)" d="M-5 -15 L5 -6 L-2 2 L5 9 Q-6 4 -1 16 Q-13 6 0 5 L-6 -1 L1 -9Z" fill="currentColor"/>';
+ let v=line(x+5,91,x-2,n===1?116:106,2);
+ for(let i=0;i<(n===1?2:1);i++)v+=ellipse(x-3-i*2,93+i*8,3,3,'currentColor')+line(x-4-i*2,95+i*8,x+4-i*2,93+i*8,1.8);
+ return v
+}
+const X=i=>98+i*31+(i>=16?16:0);
+function beat(start,offset){
+ const notes=grid.slice(start,start+4);
+ const n=notes[1].size||notes[3].size?1:notes[2].size?2:4;
+ let s='',prev=null;
+ for(let j=0;j<4;j+=n){
+   const x=X(offset+j), keys=[...notes[j]];
+   if(!keys.length){s+=rest(x,n);prev=null;continue}
+   let top=Math.min(...keys.map(k=>levels[k]));
+   let bottom=Math.max(...keys.map(k=>levels[k]));
+   for(let y=62;y>=top;y-=12)s+=line(x-11,y,x+11,y,1.4);
+   const stem= n===4?top-31:31;
+   s+=line(x+6,bottom,x+6,stem,1.9);
+   for(const k of keys){
+     const y=levels[k];
+     if(['snare','kick','tom'].includes(k))
+       s+=ellipse(x,y,7.3,5,'currentColor','transform="rotate(-20 '+x+' '+y+')"');
+     else{
+       s+=line(x-6,y-5,x+6,y+5,2.4)+line(x-6,y+5,x+6,y-5,2.4);
+       if(k==='bell'||k==='clave')s+=ellipse(x,y,8,7,'none','stroke="currentColor"');
+     }
+   }
+   if(n<4){
+     const next=notes[j+n]?.size;
+     for(let q=0;q<(n===1?2:1);q++){
+       let y=stem+q*8;
+       if(prev!==null)s+=line(prev+5,y,x+7,y,5);
+       else if(!next)s+='<path d="M'+(x+6)+' '+y+'q15 9 9 20 q1 -10 -9 -14" fill="currentColor"/>';
+     }
+   }
+   prev=x
+ }
+ return s
+}
+let lastBar=-1;
+function draw(bar){
+ lastBar=bar;
+ const narrow=window.innerWidth<720, count=narrow?1:Math.min(2,bars-bar);
+ $('sheet').setAttribute('viewBox',narrow?'0 0 602 167':'0 0 1120 167');
+ $('measure').textContent='Mesure '+(bar+1)+' / '+bars;
+ $('tempo').textContent='♩ ≈ '+Math.round(240/(beats[bar*4+4]-beats[bar*4]))+' bpm';
+ const right=count===1?586:1098;
+ let s='<rect id="glide" width="23" height="128" y="12" rx="6" fill="#ffb24e" opacity=".29"/>';
+ for(let y=74;y<=122;y+=12)s+=line(20,y,right,y,1.2,'#61666d');
+ s+=line(20,74,20,122,2)+line(32,85,32,111,5)+line(42,85,42,111,5);
+ for(let y of [95,119])s+=label(65,y,4,27,'font-family="Georgia" font-weight="bold"');
+ for(let i=0;i<count;i++){
+   s+=line(586+512*i,74,586+512*i,122,2);
+   for(let j=0;j<4;j++){
+     let slot=i*16+j*4;
+     s+=beat(bar*16+slot,slot)+label(X(slot),154,j+1,13,'opacity=".57"')
+   }
+ }
+ $('sheet').innerHTML=s+'<path id="cursor" d="M-6 9H6L1.5 16V137H-1.5V16Z" fill="#e7660b"/>'
+}
+// Dessin vectoriel du kit, de la pédale et des pieds chromés.
+function gradient(id,colors,linear=false){
+ const el=linear?'linearGradient':'radialGradient';
+ return '<'+el+' id="'+id+'">'+colors.map((c,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</'+el+'>'
+}
+let kit='<defs>'+gradient('skin',['#afb5b8','#d3d4d0','#f4f3ea','#c5c6c4'])+
+ gradient('metal',['#535664','#e5ebf1','#585f6a','#272a33','#b8bcc2','#fff','#666a74'],true)+
+ gradient('bronze',['#eaca77','#9e6629','#edc775','#d4a654','#996329','#f1cd7d','#b9813d'])+
+ gradient('blue',['#192837','#47889b','#23485b','#102b3c','#266176','#121c25'],true)+
+ '<filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feDropShadow dx="0" dy="7" stdDeviation="6" flood-opacity=".65"/></filter></defs>';
+const steel='url(#metal)',gold='url(#bronze)';
+function oval(x,y,r,fill,ratio=.83,stroke='#171b22',w=1.5){
+ return ellipse(x,y,r,r*ratio,fill,'stroke="'+stroke+'" stroke-width="'+w+'"')
+}
+function rect(x,y,w,h,r,fill){
+ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>'
+}
+function arm(x,y,a,b){
+ return line(x,y,a,b,11,'#090e12')+line(x,y,a,b,7,'#666e78')+line(x,y,a,b,3,'#dcdde4')+oval(x,y,9,steel)
+}
+for(let [x,y,a,b] of [[307,210,220,82],[307,210,195,247],[307,210,335,290],[575,208,652,99],[575,208,636,274],[575,208,450,98],[232,319,196,251],[557,317,595,264],[531,170,579,236]])kit+=arm(x,y,a,b);
+function group(id,x,y,body,r,ratio=.83){
+ return '<g id="k-'+id+'"><g filter="url(#shadow)">'+body+'</g><g class="light">'+oval(x,y,r,'#ffb329',ratio,'#ffdb85',4)+oval(x,y,r+6,'none',ratio,'#ffa324',2)+'</g></g>'
+}
+let shell=rect(354,37,202,215,34,'url(#blue)')+oval(455,50,100,steel,.23);
+for(let x of [359,378,525,544])shell+=rect(x,54,7,187,3,steel);
+shell+=oval(455,241,103,steel,.42)+oval(455,241,96,'#202328',.39)+oval(455,241,87,'#33373b',.37)+
+ rect(435,266,40,87,15,steel)+rect(442,276,26,70,12,'#282d34')+arm(455,289,455,238)+oval(455,236,14,'#ebe2d6');
+kit+=group('kick',455,241,shell,100,.42);
+function drum(id,x,y,r){
+ let d=oval(x,y+21,r,'url(#blue)')+oval(x,y+9,r,steel)+oval(x,y,r,steel)+oval(x,y,r-5,'#2d323c')+oval(x,y,r-9,'url(#skin)');
+ for(let i=0;i<10;i++){
+   let a=i*Math.PI/5;
+   d+=oval(x+(r-3)*Math.cos(a),y+.83*(r-3)*Math.sin(a),4.3,steel,1)
+ }
+ d+=oval(x,y,r*.54,'none',.83,'#999a982e',2);
+ return group(id,x,y,d,r)
+}
+function cym(id,x,y,r){
+ let d=oval(x,y+6,r,'#583815')+oval(x,y,r,gold,.83,'#f3d288',1);
+ for(let i=22;i<r;i+=3)d+=oval(x,y,i,'none',.83,'#633c184d',.8);
+ for(let a of [20,200])d+='<path d="M'+x+' '+y+'l'+(r-2)+' 0 -7 -28Z" transform="rotate('+a+' '+x+' '+y+')" fill="#fff5be" opacity=".22"/>';
+ d+=oval(x,y-2,r*.24,gold,.88,'#bc8b43')+oval(x,y-5,11,'#322c25')+oval(x,y-9,6,steel)+rect(x-12,y-14,24,5,2,steel);
+ return group(id,x,y,d,r)
+}
+kit+=drum('tom',451,116,82)+drum('snare',323,268,87)+cym('crash',279,106,95)+cym('ride',638,157,122)+cym('hat',154,242,73);
+if(hits.some(h=>h[1]==='clave'))kit+=group('clave',605,307,rect(549,294,112,26,8,'#cc8445'),55,.24);
+for(let [id,x,y,tx,ty,title] of [
+ ['crash',194,67,118,53,'Crash'],['hat',86,229,50,198,'Charleston'],
+ ['tom',451,49,451,16,'Tom'],['ride',744,103,808,82,'Ride'],
+ ['snare',310,349,301,386,'Caisse claire'],['kick',552,251,716,328,'Grosse caisse']
+]){
+ kit+='<g id="l-'+id+'">'+line(x,y,tx,ty+(ty<y?8:-18),1.2,'#848b95')+oval(x,y,3,'#bec3ca',1)+label(tx,ty,title,18,'class="call"')+'</g>'
+}
+$('kit').innerHTML=kit;
+const lights=['kick','snare','hat','tom','crash','ride','clave'];
+function render(t){
+ t=Math.min(t,duration);
+ const pos=pulse(t), bar=Math.min(bars-1,Math.floor(pos/4));
+ if(bar!==lastBar)draw(bar);
+ const x=98+Math.min(488,(pos-4*bar)*124);
+ $('cursor').setAttribute('transform','translate('+x+' 0)');
+ $('glide').setAttribute('x',x-11.5);
+ $('seek').value=t;
+ $('time').textContent=clock(t);
+ let active=new Set();
+ if(playing||t>0&&t<duration){
+   for(let i=indexAt(hits,t,h=>h[0]);i>=0&&hits[i][0]>t-.09;i--){
+     const k=hits[i][1];active.add(k==='bell'?'ride':k)
+   }
+ }
+ for(const key of lights)for(const prefix of ['k-','l-'])$(prefix+key)?.classList.toggle('hot',active.has(key))
+}
+let context,buffers,sources=[],gains=[],start=0,offset=0,playing=false,mode=0,raf;
+function mix(){
+ document.querySelectorAll('nav button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===mode)));
+ gains.forEach((g,i)=>g.gain.setTargetAtTime(mode===i+1?0:1,context.currentTime,.005))
+}
+document.querySelectorAll('nav button').forEach((el,i)=>el.onclick=()=>{mode=i;mix();el.blur()});
+function position(){
+ if(!playing)return offset;
+ const ts=context.getOutputTimestamp?.();
+ const now=ts?.performanceTime?ts.contextTime+(performance.now()-ts.performanceTime)/1000:context.currentTime;
+ return Math.min(duration,offset+Math.max(0,now-start))
+}
+function frame(){
+ const t=position();
+ if(t>=duration){pause(duration);return}
+ render(t);raf=requestAnimationFrame(frame)
+}
+function pause(t){
+ offset=t;playing=false;cancelAnimationFrame(raf);
+ for(const src of sources){src.stop();src.disconnect()}
+ sources=[];$('play').textContent='▶';$('play').setAttribute('aria-label','Lecture');render(offset)
+}
+function begin(){
+ if(offset>=duration)offset=0;
+ start=context.currentTime+.035;
+ sources=buffers.map((buffer,i)=>{
+   const src=context.createBufferSource();src.buffer=buffer;src.connect(gains[i]);src.start(start,offset);return src
+ });
+ playing=true;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');frame()
+}
+async function toggle(){
+ if($('play').disabled)return;
+ if(playing){pause(position());return}
+ $('play').disabled=true;
+ try{
+   context??=new AudioContext();
+   await context.resume();
+   if(!buffers){
+     $('play').textContent='…';
+     buffers=await Promise.all(song.audio.map(a=>context.decodeAudioData(Uint8Array.from(atob(a),c=>c.charCodeAt(0)).buffer)));
+     gains=buffers.map(()=>{let g=context.createGain();g.gain.value=0;g.connect(context.destination);return g});
+     mix();song.audio=null
+   }
+   begin()
+ }catch(err){$('error').textContent='Lecture impossible. Ouvre ce fichier dans Chrome ou Edge. '+err.message;pause(0)}
+ finally{$('play').disabled=false}
+}
+$('play').onclick=toggle;
+$('seek').oninput=e=>{
+ const resume=playing;pause(+e.target.value);if(resume&&offset<duration)begin()
+};
+window.onkeydown=e=>{
+ if(e.code==='Space'&&!e.repeat&&!e.target.closest('nav')){e.preventDefault();toggle()}
+};
+window.onresize=()=>{lastBar=-1;render(position())};
+render(0);
+
+// TRANSPORT
+</script></html>
+

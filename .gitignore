@@ -1,0 +1,13 @@
+*.html
+!player.html
+!Demo.html
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.pt
+*.onnx
+__pycache__/
+.venv/
+.env

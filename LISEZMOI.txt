@@ -1,0 +1,22 @@
+BATTERIE / V1
+Utilisation recommandée
+1. Ouvrir https://colab.research.google.com/ et importer Batterie.ipynb.
+2. Lancer la cellule et choisir un seul morceau de 4 s à 10 min. Le calcul a lieu chez Google, sur CPU ou GPU selon disponibilité.
+3. Ouvrir la session HTML téléchargée dans Chrome ou Edge. Garder ce fichier pour rejouer hors ligne.
+4. Supprimer l’environnement Colab lorsque les résultats sont en lieu sûr.
+
+Le bouton Original réunit les deux pistes réencodées en MP3. Les commandes changent la piste sans interrompre la lecture. Espace lance ou met en pause. La première mesure à gauche est en cours, la suivante est visible à droite. Les chiffres indiquent les temps. Sur petit écran, une seule mesure est visible.
+De bas en haut sur la portée, les notes pleines correspondent à la grosse caisse, la caisse claire et le tom. Les croix au-dessus correspondent à la ride, au charleston et à la crash. Une croix entourée marque une percussion auxiliaire ou la cloche. Les attaques détectées restent horodatées pour l’animation. La portée regroupe les frappes à la double croche, une seule voix, 4/4. Les toms sont regroupés et le degré d’ouverture du charleston est inconnu. Les triolets, flas et roulements peuvent être mal représentés. La phase de mesure, les cymbales, le tempo et les notes faibles peuvent être erronés.
+
+Sources
+Le notebook contient le moteur et le lecteur compressés, reproduits en clair ici. Pour un essai facultatif sur ordinateur, ouvrir un terminal dans le dossier décompressé, avec Python 3.12 dans un environnement virtuel vide, puis lancer
+python -m pip install -r requirements.txt
+python engine.py "mon morceau.mp3" "Session.html"
+Le moteur télécharge et vérifie les poids dans le dossier courant. Utiliser un dossier dédié et un nom de sortie libre. Connexion requise au premier calcul. Le CPU peut être lent.
+hd.py provient de PyTorch Audio v2.8.0, licence MIT dans le fichier.
+https://github.com/pytorch/audio/blob/v2.8.0/src/torchaudio/models/_hdemucs.py
+https://docs.pytorch.org/audio/stable/generated/torchaudio.pipelines.HDEMUCS_HIGH_MUSDB_PLUS.html
+https://huggingface.co/thebluescreen/oaf-drums-onnx
+https://huggingface.co/thebluescreen/adtof-drums-onnx
+Démo originale à 108 bpm avec échantillons Big Rusty, CC0, https://audizer.com/free-drum-kits/big-rusty/
+Les modèles ne sont pas redistribués dans l’archive.
