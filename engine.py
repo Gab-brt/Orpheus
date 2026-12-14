@@ -26,13 +26,13 @@ def weights(filename,url,digest):
 
 def ff(*args, data=None):
     cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-nostdin','-v','error',*args]
-    proc=subprocess.run(cmd,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    proc=subprocess.run(cmd,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     if proc.returncode:
         raise ValueError('Conversion audio impossible. Essayer un WAV ou MP3 valide. '+proc.stderr.decode(errors='replace')[:240])
     return proc.stdout
 
 def decode(path):
-    raw=ff('-i',str(Path(path).resolve()),'-vn','-t','601','-ac','2','-ar',str(SR),'-f','f32le','-')
+    raw=ff('-protocol_whitelist','file','-format_whitelist','mp3,wav,flac,ogg,aac,mov,mp4,m4a,3gp,3g2,mj2','-i',str(Path(path).resolve()),'-vn','-t','601','-ac','2','-ar',str(SR),'-f','f32le','-')
     x=np.frombuffer(raw,'<f4').reshape(-1,2).T.copy()
     if not 4*SR<=x.shape[1]<=600*SR:
         raise ValueError('Choisir un titre de 4 secondes à 10 minutes.')

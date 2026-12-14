@@ -1,3 +1,13 @@
+ui/music/
+profile/
+window/
+runtime/
+models/
+cache/
+progression.json
+test-progress.json
+*.tmp
+*.log
 *.html
 !player.html
 !Demo.html
@@ -6,8 +16,10 @@
 *.flac
 *.m4a
 *.ogg
+*.aac
 *.pt
 *.onnx
+*.zip
 __pycache__/
 .venv/
 .env
