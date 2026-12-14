@@ -1,0 +1,32 @@
+*{box-sizing:border-box}body{margin:0;color:#f8f6f2;background:#111216;font:15px "Segoe UI",sans-serif;--orange:#ff884b;--edge:#2b2c32;--muted:#a3a4b0;--side:235px;color-scheme:dark}
+[hidden]{display:none!important}button,input{font:inherit;color:inherit}button{border:none;background:none;cursor:pointer;font-weight:600;padding:11px 15px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:12px}
+button:hover{background:#ffffff0c}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--orange)}
+svg{vertical-align:middle;flex-shrink:0}.primary{color:#201407;background:var(--orange);padding:11px 22px}.primary:hover{background:#ffa36f}
+aside{background:#18191e;position:fixed;inset:0 auto 0 0;width:var(--side);border-right:1px solid var(--edge);display:flex;flex-direction:column;padding:27px 15px 20px}
+.brand{font-size:24px;letter-spacing:-.9px;display:flex;align-items:center;gap:11px;margin:0 10px 38px}
+#nav{flex:1;overflow:auto}#nav button{display:flex;width:100%;justify-content:start;color:#b9bbc4;margin:3px 0;font-weight:500;min-height:45px}
+#nav button.active{background:#ff87451a;color:#ff975f;font-weight:600}#nav .plus{width:30px;justify-content:center;padding:0;min-height:28px;font-size:23px}
+#nav b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
+.local{border-top:1px solid var(--edge);padding:20px 14px 0;font-size:14px}.local i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#83d6af;margin:0 7px 1px 0}.local small{display:block;color:var(--muted);margin:4px 0 0 19px}
+.cap{text-transform:uppercase;font-size:11px;letter-spacing:1.9px;font-weight:700;color:var(--muted)}aside .cap{display:flex;align-items:center;justify-content:space-between;margin:23px 10px 8px 14px;padding-top:20px;border-top:1px solid var(--edge)}
+main{margin-left:var(--side);padding:0 clamp(28px,4vw,70px) 65px;max-width:1670px}
+header,.section,.line,.actions,.top,.lesson,.course{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:95px;border-bottom:1px solid var(--edge);margin-bottom:36px}
+#searchBox{display:flex;align-items:center;gap:10px;color:#abacb7;width:48%}input{background:none;border:none;padding:9px;width:100%}input::placeholder{color:#9799a6}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,3vw,44px);line-height:1.2;letter-spacing:-1.6px}h2{font-size:22px;letter-spacing:-.6px}h3{font-size:18px}p,.muted,small{color:var(--muted)}p{line-height:1.5;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:22px;margin-top:27px}
+.card{background:#1b1c22;overflow:hidden;border:1px solid var(--edge);border-radius:16px;transition:transform .2s}
+.card:hover{transform:translateY(-3px);border-color:#535560}
+.cover{position:relative;width:100%;display:block;padding:0;border-radius:0;text-align:left}.cover svg.art{width:100%;display:block;aspect-ratio:1.62}.play{width:44px;height:44px;display:grid;place-items:center;background:var(--orange);color:#21150c;border-radius:50%;position:absolute;bottom:15px;right:15px;box-shadow:0 4px 20px #0005}.cover:hover .play{background:#fff}
+.info{padding:16px 18px}.info .title{padding:0;max-width:100%;font-size:19px;letter-spacing:-.4px;display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:left}.info .title:hover{background:none;color:var(--orange)}
+.info p{margin:4px 0 14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.info .line{border-top:1px solid #ffffff0f;padding-top:10px;color:#b6b8c2;font-size:13px;font-variant-numeric:tabular-nums}.info button.icon{padding:6px}
+#content>.cap{color:var(--orange);margin-bottom:10px}
+.empty{padding:48px 25px;border:1px dashed #3c3e48;text-align:center;border-radius:18px;margin-top:28px}.empty button{margin-top:22px}
+#session{position:fixed;inset:0;background:#111418;z-index:3;display:flex;flex-direction:column}iframe{width:100%;border:0;flex:1}.top{padding:6px 2%;background:#1b1d23;border-bottom:1px solid var(--edge);font-size:14px}.top span{flex:1;color:#c2c6cf}.top button{flex-shrink:0}
+#progress{position:fixed;bottom:22px;right:24px;z-index:5;width:385px;max-width:90vw;background:#25262e;border:1px solid #494950;padding:17px 20px;border-radius:14px;box-shadow:0 14px 40px #0006;overflow-wrap:anywhere}
+progress{accent-color:var(--orange);width:100%;height:8px;margin-top:12px}dialog{border:1px solid #444651;background:#222329;color:white;border-radius:17px;width:420px;padding:24px}dialog::backdrop{background:#06070bba}
+#fields{margin:21px 0;max-height:51vh;overflow:auto}#fields label{display:flex;align-items:center;gap:12px;padding:10px 0;overflow-wrap:anywhere}input[type=checkbox]{width:19px;height:19px;accent-color:var(--orange);flex-shrink:0}#fields input[type=text]{border:1px solid #50525e;border-radius:8px}.actions{justify-content:end}
+.course{margin:24px 0 30px;background:linear-gradient(115deg,#49271d,#241f20 59%,#252125);border:1px solid #563b30;border-radius:18px;padding:24px 28px}.course .cap{color:#ffa374}.course h2{margin-top:7px}.course progress{height:10px}.course>div{flex:1}.course button{margin-left:24px}
+details{margin:12px 0;background:#1a1b21;border:1px solid var(--edge);border-radius:14px;overflow:hidden}summary{cursor:pointer;list-style:none;padding:18px 24px;font-size:18px;font-weight:600;display:flex;align-items:center;gap:20px}summary span{color:var(--orange);font-size:14px}summary small{margin-left:auto;font-size:14px;font-weight:400}summary:after{content:'＋'}details[open] summary:after{content:'−'}
+.lesson{border-radius:0;border-top:1px solid var(--edge);width:100%;padding:16px 24px;justify-content:start;gap:18px;text-align:left}.lesson small{margin-left:auto}.badge{display:grid;place-items:center;width:34px;height:34px;color:#c4c6cf;background:#30313a;border-radius:50%;font-size:13px}.passed{background:#244339;color:#98e6bf}
+@media(min-width:1450px){.grid{grid-template-columns:repeat(auto-fill,minmax(295px,1fr))}}
+@media(max-width:1020px){body{--side:201px}aside{padding:20px 8px}.grid{gap:15px}header{height:78px;margin-bottom:24px}}
