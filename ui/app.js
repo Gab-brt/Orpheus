@@ -165,7 +165,7 @@ function receive(m){
  }
  if(m.status){
    const parts=m.status.match(/(\d+) \/ (\d+) s/);
-   if(parts){percent=Math.round(5+64*parts[1]/parts[2]);status='Séparation de la batterie'}
+   if(parts){percent=Math.round(5+64*parts[1]/parts[2]);status=m.status.includes('détaillée')?'HTDemucs FT · séparation détaillée':'Séparation de la batterie'}
    const step={SESSION:[35,'Import de la session'],TRANSCRIPTION:[72,'Transcription des frappes'],TEMPO:[87,'Détection du tempo'],ENCODAGE:[95,'Préparation du lecteur']}[m.status];
    if(step)[percent,status]=step
  }
@@ -186,17 +186,18 @@ setInterval(()=>get('status').then(m=>{if(m.status&&$('import').disabled)receive
 $('files').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value='';
  if(!files.length)return;
+ const quality=$('quality').value; $('quality').disabled=true;
  for(const [i,file] of files.entries()){
    receive({start:file.name,index:i+1,total:files.length});
    try{
-    const r=await fetch('import',{method:'POST',body:file,headers:{'X-Name':encodeURIComponent(file.name),'X-Orpheus':'1'}});
+    const r=await fetch('import',{method:'POST',body:file,headers:{'X-Quality':quality,'X-Name':encodeURIComponent(file.name),'X-Orpheus':'1'}});
     const data=await r.json();
     if(data.error)throw Error(data.error);
     receive({added:file.name,duplicate:data.duplicate});
     receive({songs:await get('catalog')})
    }catch(error){receive({failed:file.name,reason:error.message})}
  }
- receive({finished:true})
+ $('quality').disabled=false;receive({finished:true})
 };
 window.addEventListener('beforeunload',e=>{if($('import').disabled){e.preventDefault();e.returnValue=true}});
 

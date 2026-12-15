@@ -69,6 +69,55 @@ def separate(x):
         if end==length: break
     return result*(scale/weight)
 
+def separate_detail(x):
+    """HTDemucs FT, spécialiste batterie. Même durée, calcul borné par blocs."""
+    file='htdemucs_ft_drums.onnx'
+    path=weights(file,'https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/main/'+file,
+                 'f76b68af36066e38885b369299b5032a861038f9b49da5aa6cf1c31cfa69cf27')
+    opts=ort.SessionOptions()
+    opts.intra_op_num_threads=4
+    session=ort.InferenceSession(path,sess_options=opts,providers=['CPUExecutionProvider'])
+    length=x.shape[1]
+    win=343980
+    step=win//2
+    ramp=np.minimum(np.arange(win)+1,np.arange(win,0,-1)).astype(np.float32)
+    result=np.zeros_like(x)
+    weight=np.zeros(length,np.float32)
+    for start in range(0,length,step):
+        end=min(length,start+win)
+        count=end-start
+        frame=np.zeros((1,2,win),np.float32)
+        frame[0,:,:count]=x[:,start:end]
+        drum=session.run(['stems'],{'mix':frame})[0][0,0,:,:count]
+        if not np.all(np.isfinite(drum)):raise ValueError('Signal non valide après séparation')
+        result[:,start:end]+=drum*ramp[:count]
+        weight[start:end]+=ramp[:count]
+        print(f'Séparation détaillée · {end/SR:.0f} / {length/SR:.0f} s',flush=True)
+        if end==length:break
+    return result/weight
+
+def refine_attacks(drums,hits):
+    """Replacer une détection proche d'un front net, sans créer de nouvelle frappe."""
+    mono=drums.mean(0)
+    # Énergie toutes les ~1 ms, recherche bornée pour préserver les flams.
+    block=44
+    a=mono[:len(mono)//block*block].reshape(-1,block)
+    energy=np.sqrt(np.mean(a*a,axis=1))
+    diff=np.diff(energy,prepend=0)
+    out=[]
+    for t,k in hits:
+        i=round(t*SR/block)
+        start=max(0,i-15)
+        local=diff[start:i+12]
+        if len(local):
+            j=start+int(local.argmax())
+            floor=np.median(energy[max(0,j-10):j+1])
+            if diff[j]>.5*floor+.002 and energy[j]>2*floor:
+                t=round(j*block/SR,4)
+        if t<drums.shape[1]/SR:out.append([t,k])
+    return sorted(out)
+
+
 def transcribe(drums,mix):
     from scipy.ndimage import uniform_filter1d
     opt=ort.SessionOptions()

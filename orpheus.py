@@ -80,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(songs)
         if key=='prefs':return self.reply(prefs.read_bytes() if prefs.exists() else {'lists':[],'passed':[]})
         if key=='orpheus.ico':return self.reply((root/key).read_bytes(),'image/x-icon')
-        if key in ['index.html','player.html','style.css','app.js'] or re.fullmatch(r'(?:music/[0-9a-f]{24}|practice/(?:index|lesson[0-9]+))\.json',key):
+        if key in ['index.html','player.html','kit.json','style.css','app.js'] or re.fullmatch(r'(?:music/[0-9a-f]{24}|practice/(?:index|lesson[0-9]+))\.json',key):
             f=ui/key
             if f.is_file():return self.reply(f.read_bytes(),{'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css','.json':'application/json'}[f.suffix])
         self.reply({},code=404)
@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
                         if not chunk:raise ValueError()
                         f.write(chunk);size-=len(chunk)
                 with open('analysis.log','w',encoding='utf8') as log:
-                    p=subprocess.Popen([str(python),'-X','utf8','-u','import_song.py',str(file),Path(name).stem[:220]],stdout=subprocess.PIPE,stderr=log,encoding='utf8',creationflags=subprocess.CREATE_NO_WINDOW)
+                    p=subprocess.Popen([str(python),'-X','utf8','-u','import_song.py',str(file),Path(name).stem[:220],'detail' if self.headers.get('X-Quality')=='detail' else 'standard'],stdout=subprocess.PIPE,stderr=log,encoding='utf8',creationflags=subprocess.CREATE_NO_WINDOW)
                     for line in p.stdout:job=line.strip()
                     if p.wait()!=0:return self.reply({'error':job[5:] if job.startswith('FAIL ') else 'Impossible de lire ce morceau. Vérifie le format et la durée.'})
                     return self.reply({'duplicate':job=='DUP'})

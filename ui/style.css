@@ -30,3 +30,8 @@ details{margin:12px 0;background:#1a1b21;border:1px solid var(--edge);border-rad
 .lesson{border-radius:0;border-top:1px solid var(--edge);width:100%;padding:16px 24px;justify-content:start;gap:18px;text-align:left}.lesson small{margin-left:auto}.badge{display:grid;place-items:center;width:34px;height:34px;color:#c4c6cf;background:#30313a;border-radius:50%;font-size:13px}.passed{background:#244339;color:#98e6bf}
 @media(min-width:1450px){.grid{grid-template-columns:repeat(auto-fill,minmax(295px,1fr))}}
 @media(max-width:1020px){body{--side:201px}aside{padding:20px 8px}.grid{gap:15px}header{height:78px;margin-bottom:24px}}
+
+.mode{display:flex;align-items:center;gap:10px;font-size:13px;color:#c4c6cf;margin-left:auto}
+.mode select{font:inherit;padding:9px 10px;border-radius:9px;background:#252932;color:#ffe1cb;border:1px solid #474954;cursor:pointer}
+header #searchBox{min-width:100px;flex-shrink:1}
+@media(max-width:1050px){.mode{font-size:0}.mode select{font-size:12px}}

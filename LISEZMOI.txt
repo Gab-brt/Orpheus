@@ -1,6 +1,6 @@
-# Orpheus pour Windows · 1.4
+# Orpheus pour Windows · 1.5
 
-La version 1.4 réunit les morceaux, les playlists et vingt exercices progressifs dans une application Windows. Sur le PC déjà équipé, lance Orpheus depuis le Bureau. Le raccourci ouvre une fenêtre dédiée de Microsoft Edge (ou Chrome) et un service Python accessible sur la boucle locale uniquement. Sur ce PC, le moteur CPU est installé dans %LOCALAPPDATA%\Orpheus avec ses trois modèles. Cette version ne demande pas de compte, de GPU ou de service cloud.
+La version 1.5 réunit les morceaux, les playlists et vingt exercices progressifs dans une application Windows. Sur le PC déjà équipé, lance Orpheus depuis le Bureau. Le raccourci ouvre une fenêtre dédiée de Microsoft Edge (ou Chrome) et un service Python accessible sur la boucle locale uniquement. Sur ce PC, le moteur CPU est installé dans %LOCALAPPDATA%\Orpheus avec ses quatre modèles. Cette version ne demande pas de compte, de GPU ou de service cloud.
 
 ## Démarrage depuis GitHub
 
@@ -8,7 +8,44 @@ Télécharge et décompresse le dépôt, puis suis les instructions de la sectio
 
 [Ancien notebook Colab 1.1](https://colab.research.google.com/github/Gab-brt/Orpheus/blob/main/Batterie.ipynb) · [Démo autonome 1.1](https://github.com/Gab-brt/Orpheus/blob/main/Demo.html)
 
-## Corriger une partition avec la V1.4
+## Premier essai avec Orpheus 1.5
+
+1. Ouvre un titre et clique sur **Adapter**. Sélectionne l’analyse d’origine ou la variante Fidèle si elle existe. Essaie les niveaux 1 à 5. Les changements sont prévisualisés sans écraser ton travail.
+2. Coche **Voir les notes retirées**. Les ovales gris indiquent les frappes masquées. Les notes conservées gardent leur instrument et leur instant d’origine.
+3. Clique sur **♪ Guide** pour entendre les notes affichées en plus de la piste actuelle. Dans **Mixage**, choisis **Avec musique** pour écouter l’accompagnement et la batterie guide sans la batterie originale. **Guide seul** coupe les pistes enregistrées. Le métronome reste indépendant. Pour revenir au morceau intégral, désactive le guide et clique sur Original.
+4. Si le résultat te convient, clique sur **Enregistrer dans Simplifiée**. Ouvre ensuite **Modifier** pour ajuster les frappes. Pour revenir à la partition précédente sans enregistrer, clique sur **Annuler l’aperçu**. À la réouverture, seule la partition enregistrée est chargée.
+
+## Cinq niveaux
+
+| Niveau | Objectif |
+|---|---|
+| 1 · Découverte | Garder les appuis et les accents structurants. |
+| 2 · Débutant | Rétablir les figures régulières, dont le charleston en croches. |
+| 3 · Intermédiaire | Ajouter des contretemps, des variations et des fills. |
+| 4 · Avancé | Garder la plupart des nuances et écarter certaines figures rapides ou isolées. |
+| 5 · Référence | Reprendre toutes les frappes de la référence choisie. |
+
+Le calcul local donne la priorité aux motifs récurrents et aux appuis rythmiques. Il retire des notes sans en inventer. Deux niveaux peuvent coïncider sur une mesure déjà simple. La qualité de l’adaptation dépend de la transcription et de la grille de temps.
+
+Dans **Personnaliser le rythme**, ajuste les curseurs par famille, la coordination et les fills. Les pourcentages règlent la complexité à conserver. Ils ne représentent pas une fraction exacte de notes. Tu peux conserver les accents, autoriser les triolets, les doubles croches, les ouvertures ou les ghost notes, limiter les toms ou ne traiter que les fills. Un réglage personnalisé arrête la progression automatique.
+
+## Travailler un passage
+
+- Active **Carte de difficulté** et survole la bande du vert au rouge. Un clic sur une mesure la met en boucle. Le bouton de suggestion propose ensuite une vitesse et un niveau. La difficulté sur 10 est une estimation de la référence, sans évaluation de ton jeu.
+- Pour une section plus longue, indique les mesures de début et de fin, puis **Adapter ici**. Tu peux aussi définir une boucle dans **Boucles** puis activer **Adapter seulement A–B**. Pour travailler à nouveau le titre entier, enlève la restriction et coupe la boucle.
+- **Verrouiller** protège les mesures choisies en préservant les frappes de la référence dans les adaptations. Les verrous sont enregistrés par titre et portent sur les numéros de mesure. Vérifie-les après un changement de tempo. Clique sur la croix d’un intervalle pour le libérer.
+- Si une variante Simplifiée existe déjà, **Conserver le reste de Simplifiée** remplace seulement les frappes du passage traité et conserve la grille de cette variante. En mode titre entier, l’enregistrement remplace la variante après confirmation.
+- Dans **Progression en boucle**, sélectionne le niveau de départ, le nombre de tours et la cible, puis active **Monter de niveau**. La boucle devient continue. À la cible, le niveau reste stable. Les boutons manuels permettent de reprendre le contrôle. L’accélération de vitesse se règle séparément dans Tempo. Le logiciel compte les tours, sans mesurer la réussite.
+
+## Analyse des nouveaux fichiers audio
+
+- **Standard** conserve le moteur de la V1.4 et reste le choix par défaut.
+- **Détaillée** utilise le modèle HTDemucs FT spécialisé pour la batterie, avec des blocs superposés à 50 %. La reconnaissance conserve OAF Drums et ADTOF. Un recalage fin cherche les attaques nettes autour des frappes détectées. Le calcul est plus long et ne garantit pas moins d’erreurs. Les deux modes fonctionnent localement sur le processeur dans cette installation.
+- Choisis le mode à côté d’**Importer** avant de sélectionner un fichier audio. Les anciennes sessions HTML réutilisent leur analyse. Les morceaux existants restent tels quels. Pour comparer, importe de nouveau le fichier audio en mode détaillé. Si la piste de batterie obtenue est différente, un nouveau titre apparaît, marqué Analyse détaillée dans le lecteur.
+- La banque de sons du guide est incluse. Le modèle supplémentaire est déjà présent sur le PC équipé. Sur une installation depuis les sources, le premier import détaillé télécharge environ 316 Mo supplémentaires. Les fichiers audio personnels ne sont pas envoyés au fournisseur des modèles.
+
+
+## Corriger une partition avec l’éditeur
 
 ### Ta première correction
 
@@ -107,6 +144,10 @@ Cette archive est destinée au développement. L’installation locale comprend 
 Sur une installation neuve, la première analyse nécessite une connexion pour télécharger les modèles dans models. Les modèles et le runtime Python ne sont pas inclus dans les sources. Le lecteur de bureau se trouve dans ui/player.html. Le fichier player.html à la racine conserve le modèle d’export autonome. Exécuter build.py avec Pillow pour reconstruire l’icône. Les exercices sont inclus dans ui/practice. Pour les reconstruire, exécuter exercises.py depuis un dossier contenant le pack Big Rusty WAV sous le nom kit.zip avec scipy, soundfile, numpy et imageio-ffmpeg.
 
 ## Crédits
+
+- Séparation détaillée [HTDemucs FT Drums, export ONNX de StemSplitio](https://huggingface.co/StemSplitio/htdemucs-ft-onnx) · [Demucs](https://github.com/facebookresearch/demucs).
+- Batterie guide sur échantillons Big Rusty CC0, banque locale dans ui/kit.json.
+
 
 - Détection et séparation reprises d’Orpheus 1.1 : Hybrid Demucs, Onsets and Frames Drums et ADTOF.
 - https://github.com/pytorch/audio/blob/v2.8.0/src/torchaudio/models/_hdemucs.py (licence MIT dans hd.py)

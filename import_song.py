@@ -2,6 +2,8 @@
 from pathlib import Path
 import math, json, hashlib, base64, sys, os, traceback
 root=Path(__file__).resolve().parent
+sys.path.insert(0,str(root))
+if __name__=='__main__':sys.argv[1]=str(Path(sys.argv[1]).resolve())
 os.chdir(root/'models')
 os.environ['NUMBA_CACHE_DIR']=str(root/'cache')
 store=root/'ui'/'music'
@@ -32,7 +34,7 @@ def save(d):
         return
     d={k:d[k] for k in ['duration','title','hits','audio','beats']}
     d['pedal']=pedal
-    d['label']='Session'
+    d['label']='Analyse détaillée' if len(sys.argv)>3 and sys.argv[3]=='detail' and Path(sys.argv[1]).suffix.lower() not in ('.html','.htm') else 'Session'
     for suffix,data in [('.json',d),('.info',meta)]:
         path=store/(key+suffix)
         tmp=path.with_suffix('.partial')
@@ -56,9 +58,11 @@ def main(path):
     elif path.suffix.lower() in ['.mp3','.m4a','.wav','.flac','.ogg','.aac']:
         import engine
         x=engine.decode(path)
-        drums=engine.separate(x)
+        detail=len(sys.argv)>3 and sys.argv[3]=='detail'
+        drums=engine.separate_detail(x) if detail else engine.separate(x)
         print('TRANSCRIPTION',flush=True)
         hits=engine.transcribe(drums,x)
+        if detail:hits=engine.refine_attacks(drums,hits)
         print('TEMPO',flush=True)
         beats=engine.beat_grid(drums,hits)
         print('ENCODAGE',flush=True)
