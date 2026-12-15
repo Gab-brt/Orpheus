@@ -1,12 +1,56 @@
-# Orpheus pour Windows · 1.3
+# Orpheus pour Windows · 1.4
 
-La version 1.3 réunit les morceaux, les playlists et vingt exercices progressifs dans une application Windows. Sur le PC déjà équipé, lance Orpheus depuis le Bureau. Le raccourci ouvre une fenêtre dédiée de Microsoft Edge (ou Chrome) et un service Python accessible sur la boucle locale uniquement. Sur ce PC, le moteur CPU est installé dans %LOCALAPPDATA%\Orpheus avec ses trois modèles. Cette version ne demande pas de compte, de GPU ou de service cloud.
+La version 1.4 réunit les morceaux, les playlists et vingt exercices progressifs dans une application Windows. Sur le PC déjà équipé, lance Orpheus depuis le Bureau. Le raccourci ouvre une fenêtre dédiée de Microsoft Edge (ou Chrome) et un service Python accessible sur la boucle locale uniquement. Sur ce PC, le moteur CPU est installé dans %LOCALAPPDATA%\Orpheus avec ses trois modèles. Cette version ne demande pas de compte, de GPU ou de service cloud.
 
 ## Démarrage depuis GitHub
 
 Télécharge et décompresse le dépôt, puis suis les instructions de la section Sources ci-dessous. Le dépôt ne contient ni bibliothèque personnelle ni installateur Windows. Le premier calcul audio télécharge les modèles.
 
 [Ancien notebook Colab 1.1](https://colab.research.google.com/github/Gab-brt/Orpheus/blob/main/Batterie.ipynb) · [Démo autonome 1.1](https://github.com/Gab-brt/Orpheus/blob/main/Demo.html)
+
+## Corriger une partition avec la V1.4
+
+### Ta première correction
+
+1. Ouvre un morceau et choisis **Batterie seule** pour repérer une frappe. Ralentis avec le sélecteur de vitesse.
+2. Clique sur **Modifier**. La portée et la grille montrent une mesure à la fois. Les flèches autour du numéro permettent de changer de mesure.
+3. Choisis **Fidèle**. Clique sur une note ou une case colorée, puis change son instrument dans **Note**. Pour corriger un décalage, utilise **−1 ms** ou **+1 ms**.
+4. Clique sur **Voir l’original**, puis reviens à la variante pour comparer les indications. Le bouton **Original** en haut règle uniquement l’écoute audio.
+5. Attends la mention **Enregistré** et clique sur **Terminer**. La variante choisie pilote désormais la partition et la batterie animée.
+
+L’éditeur modifie les indications de jeu, le placement des frappes et la grille du métronome. Tu entends toujours l’enregistrement d’origine ou ses pistes séparées. La correction d’une note ne produit aucun nouveau son.
+
+### Note
+
+- Clique sur une case vide pour ajouter une frappe. Sélectionne une frappe puis appuie sur Suppr pour la retirer. Un clic droit la retire directement. Si une case affiche un nombre, clique plusieurs fois pour parcourir les frappes superposées.
+- Sur la portée, fais glisser la note horizontalement pour la décaler et verticalement pour changer d’instrument. Un clic dans une zone vide ajoute l’instrument choisi. **Voir la batterie** permet de le choisir sur la Roland virtuelle.
+- Avec **Aimantation**, les nouvelles frappes et les déplacements suivent la subdivision choisie. Décoche cette option pour placer librement la frappe. Le champ en millisecondes est une position absolue depuis le début du morceau. **Caler** replace la frappe sur la subdivision la plus proche. La portée reste une représentation arrondie du rythme. Une petite correction peut être visible uniquement dans la valeur temporelle et l’animation.
+- **Dupliquer** ajoute une frappe une subdivision plus loin. **Superposer** prépare l’ajout au même instant. Choisis l’autre instrument puis valide avec **Ajouter ici**.
+- Choisis la technique selon l’instrument. La cloche et la pédale de charleston ont leurs propres lignes. Les lettres D et G indiquent les mains, PD et PG les pieds. L’intensité module la lumière de la frappe.
+
+### Passage
+
+Les deux numéros de mesure sont inclus. **Mesure actuelle** sélectionne la mesure visible. **Reprendre A–B** reprend les mesures de la boucle, même si les bornes se trouvent en milieu de mesure. **Écouter en boucle** permet de répéter la sélection.
+
+**Copier** prend les mesures sélectionnées. Va à la première mesure de destination et clique sur **Coller**. Le contenu y est remplacé au tempo de destination. **Dupliquer** reproduit le passage dans les mesures suivantes. L’enregistrement garde sa durée.
+
+Le filtre permet de traiter un seul instrument. **Quantifier** déplace réellement les frappes sur la subdivision choisie. **Restaurer** récupère les frappes de l’analyse sur la sélection. Pour rétablir aussi le tempo de tout le titre, utilise **Grille d’origine** dans Calage.
+
+### Calage
+
+- Si l’animation des frappes est en retard, applique un décalage négatif. Si elle est en avance, utilise un nombre positif. Les boutons s’additionnent. Les frappes qui dépasseraient la durée sont limitées aux bords du morceau.
+- Si le clic est faux, règle la grille. Sélectionne le morceau entier ou les mesures choisies dans **Passage**, saisis le BPM ou utilise **Tap tempo**, puis **Appliquer**. Les boutons ÷ 2 et × 2 préparent la valeur. Le tempo devient fixe sur la zone et décale les repères suivants, en conservant ensuite leurs intervalles. Les frappes restent aux mêmes instants audio.
+- Pour corriger le premier temps, place le curseur à l’instant voulu puis clique sur **Premier temps au curseur**. Les boutons ±1 temps décalent les barres de mesure.
+- Pour une dérive progressive, indique le numéro d’une mesure et la seconde à laquelle elle doit commencer, puis clique sur **Ancrer**. Ajoute un second repère plus loin. La grille s’ajuste progressivement. Clique sur la croix d’un repère pour le retirer. Pour préserver une zone qui est déjà juste, place un repère à chaque extrémité de cette zone.
+
+### Variantes et sauvegarde
+
+L’analyse originale est protégée. Les trois variantes **Fidèle**, **Simplifiée** et **Personnelle** commencent chacune comme une copie de l’analyse. Pour simplifier à partir des corrections de Fidèle, utilise **Passage → Copier vers → Simplifiée** puis retire toi-même les frappes difficiles.
+
+La sauvegarde est automatique. Ctrl S relance la sauvegarde. Ctrl Z et Ctrl Y annulent et rétablissent jusqu’à 50 modifications par variante tant que le lecteur est ouvert. Ctrl C et Ctrl V copient et collent les mesures hors des champs de saisie. Échap quitte l’édition.
+
+Pour une sauvegarde externe, ferme Orpheus puis copie le dossier **partitions** avec **ui/music** et **progression.json** dans le répertoire d’installation. Ne publie pas ces données personnelles.
+
 
 ## Jouer
 
@@ -17,7 +61,7 @@ Télécharge et décompresse le dépôt, puis suis les instructions de la sectio
 - Dans Apprentissage, choisis un exercice. Travaille avec la batterie et le clic, la batterie seule ou le métronome seul. Chaque exercice dure quatre mesures en boucle. Commence lentement, remonte progressivement à 100 %, puis valide quand tu maîtrises trois passages de suite. Clique à nouveau sur un exercice validé pour annuler la validation.
 - La validation est manuelle. Le programme ne mesure pas ton jeu. La partition est estimée en 4/4 à la double croche. La distinction des toms et la fermeture du charleston restent approximatives.
 
-## S’entraîner avec la version 1.3
+## S’entraîner avec le lecteur
 
 Les quatre boutons en haut du lecteur ouvrent les réglages. Clique une seconde fois sur le même bouton pour refermer le panneau. Orpheus garde les réglages pour chaque morceau ou exercice sur cet ordinateur. Les fichiers déjà importés sont compatibles sans nouvelle analyse.
 
@@ -51,7 +95,7 @@ Les notes colorées et l’anticipation sont désactivées au départ. Active l�
 
 ## Données
 
-Ferme l’application avant une sauvegarde. Dans %LOCALAPPDATA%\Orpheus, copie le dossier ui\music et le fichier progression.json (créé à la première sauvegarde). Conserve ces fichiers privés. Les fichiers originaux ne sont pas modifiés. Le profil de fenêtre et les modèles sont indépendants des données musicales. Utilise une seule fenêtre à la fois.
+Ferme l’application avant une sauvegarde. Dans %LOCALAPPDATA%\Orpheus, copie les dossiers partitions et ui\music et le fichier progression.json (créé à la première sauvegarde). Conserve ces fichiers privés. Les fichiers originaux ne sont pas modifiés. Le profil de fenêtre et les modèles sont indépendants des données musicales. Utilise une seule fenêtre à la fois.
 
 ## Sources
 

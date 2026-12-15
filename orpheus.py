@@ -17,6 +17,36 @@ last=time.monotonic()
 job=''
 def catalog():
     return [json.loads(f.read_text(encoding='utf8')) for f in sorted(library.glob('*.info'),key=lambda p:-p.stat().st_mtime)]
+# Écriture atomique des corrections par titre, séparément des enregistrements.
+scores=root/('test-partitions' if '--test' in sys.argv else 'partitions')
+edit_lock=threading.Lock()
+def score_path(key):
+    match=re.fullmatch(r'score/(lesson[0-9]+|[0-9a-f]{24})',key)
+    if match:
+        return scores/(match.group(1)+'.json')
+
+def write_score(file,data):
+    if not isinstance(data,dict) or data.get('active') not in ('base','faithful','simple','personal'):
+        raise ValueError()
+    versions=data.get('versions')
+    if not isinstance(versions,dict) or set(versions)-{'faithful','simple','personal'}:
+        raise ValueError()
+    for value in versions.values():
+        hits=value['hits']
+        beats=value['beats']
+        if not isinstance(hits,list) or not isinstance(beats,list) or len(beats)<5 or len(beats)%4!=1:
+            raise ValueError()
+        if not all(isinstance(t,(int,float)) and -60<t<700 for t in beats) or any(t>=u for t,u in zip(beats,beats[1:])):
+            raise ValueError()
+        for note in hits:
+            if not isinstance(note,list) or len(note)<2 or note[1] not in ('kick','snare','tom1','tom2','tom3','ride','hat','foot','bell','clave','crash') or not 0<=note[0]<=601:
+                raise ValueError()
+    with edit_lock:
+        scores.mkdir(exist_ok=True)
+        tmp=file.with_suffix('.tmp')
+        tmp.write_text(json.dumps(data,allow_nan=False,separators=(',',':')),encoding='utf8')
+        tmp.replace(file)
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def reply(self,data,kind='application/json',code=200):
@@ -39,6 +69,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.check():return self.reply({},code=404)
         key=self.path[len(prefix):] or 'index.html'
+        file=score_path(key)
+        if file:
+            with edit_lock:
+                return self.reply(file.read_bytes() if file.is_file() else {})
         if key=='status':return self.reply({'status':job})
         if key=='catalog':
             songs=catalog()
@@ -55,6 +89,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self.check() or self.headers.get('X-Orpheus')!='1':return self.reply({},code=403)
         key=self.path[len(prefix):]
         size=int(self.headers.get('Content-Length',0))
+        file=score_path(key)
+        if file:
+            if not 0<size<=16000000:return self.reply({},code=413)
+            try:
+                write_score(file,json.loads(self.rfile.read(size)))
+            except (ValueError,TypeError,KeyError,IndexError,OSError):
+                return self.reply({},code=400)
+            return self.reply({'ok':True})
         if key=='prefs' and 0<size<2000000:
             data=json.loads(self.rfile.read(size))
             if not isinstance(data.get('lists'),list) or not isinstance(data.get('passed'),list):return self.reply({},code=400)

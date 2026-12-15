@@ -15,6 +15,31 @@ window.writePlayer=(id,settings)=>{
  db.players[id]=settings;
  persist()
 };
+// La file reste vivante lorsque le lecteur est fermé.
+let writes=Promise.resolve(),pending=0;
+const unsaved=new Map();
+window.storeScore=(id,state)=>{
+ const body=JSON.stringify(state);
+ unsaved.set(id,body);pending++;
+ const task=writes.then(async()=>{
+   const r=await fetch('score/'+id,{method:'POST',headers:{'X-Orpheus':'1'},body});
+   if(!r.ok)throw Error('Échec de sauvegarde');
+   if(unsaved.get(id)===body)unsaved.delete(id)
+ }).finally(()=>pending--);
+ writes=task.catch(()=>{});
+ return task
+};
+window.loadScore=async id=>{
+ await writes;
+ if(unsaved.has(id))return JSON.parse(unsaved.get(id));
+ const r=await fetch('score/'+id);
+ if(!r.ok)throw Error('Partitions indisponibles');
+ return r.json()
+};
+window.addEventListener('beforeunload',e=>{
+ if(pending||unsaved.size){e.preventDefault();e.returnValue=true}
+});
+
 const levelNames=['Les fondamentaux','Premiers rythmes','Coordination','Indépendance et rudiments','Mise en pratique'];
 const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function art(s){
