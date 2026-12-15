@@ -1,7 +1,7 @@
 """Analyse d'un seul morceau. Exécuter depuis le dossier contenant hd.py et player.html."""
 from pathlib import Path
 import base64, json, hashlib, subprocess, urllib.request, tempfile
-import numpy as np
+import numpy as np, os
 import torch, onnxruntime as ort, imageio_ffmpeg
 from hd import hdemucs_high
 
@@ -44,7 +44,7 @@ def decode(path):
 def separate(x):
     path=weights('hdemucs_high_trained.pt','https://download.pytorch.org/torchaudio/models/hdemucs_high_trained.pt',
                  'a004b2790d73ffeaa535db458a1a79b539dfdbafbccc31f275d07e632ebd7816')
-    device='cuda' if torch.cuda.is_available() else 'cpu'
+    device='cuda' if os.getenv('ORPHEUS_DEVICE')=='gpu' and torch.cuda.is_available() else 'cpu'
     model=hdemucs_high(sources=['drums','bass','other','vocals'])
     model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
     model.to(device).eval()
@@ -76,7 +76,12 @@ def separate_detail(x):
                  'f76b68af36066e38885b369299b5032a861038f9b49da5aa6cf1c31cfa69cf27')
     opts=ort.SessionOptions()
     opts.intra_op_num_threads=4
-    session=ort.InferenceSession(path,sess_options=opts,providers=['CPUExecutionProvider'])
+    gpu=os.getenv('ORPHEUS_DEVICE')=='gpu'
+    providers=['CPUExecutionProvider']
+    if gpu:
+        providers.insert(0,('CUDAExecutionProvider',{'gpu_mem_limit':int(os.getenv('ORPHEUS_MB','4500'))*1048576,'arena_extend_strategy':'kSameAsRequested','cudnn_conv_algo_search':'HEURISTIC'}))
+    session=ort.InferenceSession(path,sess_options=opts,providers=providers)
+    if gpu and 'CUDAExecutionProvider' not in session.get_providers():raise RuntimeError('CUDA ONNX indisponible')
     length=x.shape[1]
     win=343980
     step=win//2

@@ -28,3 +28,17 @@ __pycache__/
 
 partitions/
 test-partitions/
+
+gpu/
+*.whl
+backups/
+candidates/
+stats.json
+settings.json
+*.partial
+*.prior
+*.next
+*.rollback
+*.saving
+test*/
+test-*.json

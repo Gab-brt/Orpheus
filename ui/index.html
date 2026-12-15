@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orpheus</title><link rel="icon" href="orpheus.ico"><link rel="stylesheet" href="style.css"></head>
+<title>Orpheus</title><link rel="icon" href="orpheus.ico"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="studio.css"></head>
 <body>
 <input hidden id="files" type="file" multiple accept=".mp3,.wav,.flac,.ogg,.aac,.m4a,.html,.htm">
 <aside>
 <strong class="brand"><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#ff8546"/><path d="M8 18v5m6-11v16m6-20v24m6-18v12m6-8v4" stroke="#1b1512" stroke-width="3.5" stroke-linecap="round"/></svg>Orpheus</strong>
 <div id="nav"></div>
-<div class="local"><i></i> Moteur local <small>Sur cet ordinateur</small></div>
+<div class="local"><button id="settings">Réglages · V1.6</button><br><i></i> Moteur local <small>Sur cet ordinateur</small></div>
 </aside>
-<main><header><div id="searchBox"><span id="glass"></span><input id="search" type="search" placeholder="Rechercher un morceau" aria-label="Rechercher"></div><label class="mode" title="Analyse détaillée avec séparation HTDemucs FT et recalage fin des frappes. Réservée aux nouveaux imports audio.">Analyse<select id="quality" aria-label="Moteur d’analyse"><option value="standard">Standard</option><option value="detail">Détaillée · plus lente</option></select></label><button id="import" class="primary">＋　Importer</button></header>
+<main><header><div id="searchBox"><span id="glass"></span><input id="search" type="search" placeholder="Rechercher un morceau" aria-label="Rechercher"></div><label class="mode" title="Studio croise trois détections. Les sessions HTML conservent leur analyse.">Analyse<select id="quality" aria-label="Moteur d’analyse"><option value="standard">Standard</option><option value="detail">Détaillée · plus lente</option><option value="studio">Studio · qualité</option></select></label><button id="import" class="primary">＋　Importer</button></header>
 <div id="content"></div></main>
 <div id="session" hidden><div class="top"><button id="back">←　Retour</button><span id="context"></span><button id="done" class="primary">Valider</button></div><iframe title="Lecteur de batterie" id="frame"></iframe></div>
 <div id="progress" hidden></div>
 <dialog id="dialog"><form id="form"><h2 id="modalTitle"></h2><div id="fields"></div><div class="actions"><button type="button" id="cancel">Annuler</button><button class="primary" id="save">Enregistrer</button></div></form></dialog>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script><dialog id="center"></dialog><script src="studio.js"></script></body></html>

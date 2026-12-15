@@ -5,8 +5,9 @@ from pathlib import Path
 root=Path(__file__).resolve().parent
 os.chdir(root)
 ui=root/'ui'
-library=ui/'music'
-library.mkdir(exist_ok=True)
+sys.path.insert(0,str(root))
+import library16 as lib,base64
+lib.music.mkdir(exist_ok=True,parents=True)
 (root/'models').mkdir(exist_ok=True)
 python=root/'runtime/python.exe'
 if not python.exists():python=Path(sys.executable).with_name('python.exe')
@@ -16,10 +17,10 @@ lock=threading.Lock()
 last=time.monotonic()
 job=''
 def catalog():
-    return [json.loads(f.read_text(encoding='utf8')) for f in sorted(library.glob('*.info'),key=lambda p:-p.stat().st_mtime)]
+    return [json.loads(f.read_text(encoding='utf8')) for f in sorted(lib.music.glob('*.info'),key=lambda p:-p.stat().st_mtime)]
 # Écriture atomique des corrections par titre, séparément des enregistrements.
 scores=root/('test-partitions' if '--test' in sys.argv else 'partitions')
-edit_lock=threading.Lock()
+edit_lock=threading.RLock()
 def score_path(key):
     match=re.fullmatch(r'score/(lesson[0-9]+|[0-9a-f]{24})',key)
     if match:
@@ -34,7 +35,7 @@ def write_score(file,data):
     for value in versions.values():
         hits=value['hits']
         beats=value['beats']
-        if not isinstance(hits,list) or not isinstance(beats,list) or len(beats)<5 or len(beats)%4!=1:
+        if not isinstance(hits,list) or not isinstance(beats,list) or value.get('meter',4) not in (3,4,6) or len(beats)<4 or len(beats)%value.get('meter',4)!=1:
             raise ValueError()
         if not all(isinstance(t,(int,float)) and -60<t<700 for t in beats) or any(t>=u for t,u in zip(beats,beats[1:])):
             raise ValueError()
@@ -73,6 +74,9 @@ class Handler(BaseHTTPRequestHandler):
         if file:
             with edit_lock:
                 return self.reply(file.read_bytes() if file.is_file() else {})
+        if key=='system':return self.reply(lib.status())
+        if key=='config':return self.reply(lib.cfg)
+        if re.fullmatch('compare/[a-f0-9]{24}',key):return self.reply(lib.summary(key.split('/')[1]))
         if key=='status':return self.reply({'status':job})
         if key=='catalog':
             songs=catalog()
@@ -80,8 +84,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(songs)
         if key=='prefs':return self.reply(prefs.read_bytes() if prefs.exists() else {'lists':[],'passed':[]})
         if key=='orpheus.ico':return self.reply((root/key).read_bytes(),'image/x-icon')
-        if key in ['index.html','player.html','kit.json','style.css','app.js'] or re.fullmatch(r'(?:music/[0-9a-f]{24}|practice/(?:index|lesson[0-9]+))\.json',key):
+        if key in ['index.html','player.html','kit.json','style.css','app.js','studio.js','studio.css'] or re.fullmatch(r'(?:(?:candidate|music)/[0-9a-f]{24}|practice/(?:index|lesson[0-9]+))\.json',key):
             f=ui/key
+            if key.startswith('candidate/'):f=lib.pending/f.name
+            if key.startswith('music/'):f=lib.music/f.name
             if f.is_file():return self.reply(f.read_bytes(),{'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css','.json':'application/json'}[f.suffix])
         self.reply({},code=404)
     def do_POST(self):
@@ -100,28 +106,50 @@ class Handler(BaseHTTPRequestHandler):
         if key=='prefs' and 0<size<2000000:
             data=json.loads(self.rfile.read(size))
             if not isinstance(data.get('lists'),list) or not isinstance(data.get('passed'),list):return self.reply({},code=400)
-            tmp=prefs.with_suffix('.tmp')
-            tmp.write_text(json.dumps(data),encoding='utf8');tmp.replace(prefs)
+            with edit_lock:lib.write(prefs,data)
             return self.reply({'ok':True})
-        if key!='import' or not 0<size<=300000000:return self.reply({'error':'Fichier vide ou supérieur à 300 Mo.'})
-        if not lock.acquire(False):return self.reply({'error':'Une analyse est déjà en cours.'})
+        if not lock.acquire(False):return self.reply({'error':'Le moteur est déjà occupé.'})
+        def notify(t):
+            global job
+            job=t
         try:
+            if key in ['saveConfig','backup','restore','verify','repair','benchmark','accept','discard']:
+                if not 0<size<32000:raise ValueError('Requête invalide.')
+                data=json.loads(self.rfile.read(size))
+                if key=='benchmark':return self.reply(lib.benchmark())
+                if key in ['verify','repair']:return self.reply(lib.verify(key=='repair'))
+                with edit_lock:
+                    if key=='saveConfig':lib.config(data)
+                    if key=='backup':return self.reply(dict(name=lib.backup()))
+                    if key=='restore':return self.reply(dict(name=lib.restore(data['name'])))
+                    if key=='accept':return self.reply(dict(name=lib.accept(data['id'])))
+                    if key=='discard':
+                        lib.check_id(data['id'])
+                        for ext in ['.json','.info']:(lib.pending/(data['id']+ext)).unlink(missing_ok=True)
+                    return self.reply(dict(ok=True))
+            k=key[10:] if key.startswith('reanalyze/') else ''
+            if k:lib.check_id(k)
+            if (not k and key!='import') or not (0 if k else 1)<=size<=300000000:raise ValueError('Fichier invalide ou supérieur à 300 Mo.')
             name=urllib.parse.unquote(self.headers.get('X-Name',''))
-            ext=Path(name).suffix.lower()
-            if ext not in ['.mp3','.html','.htm','.ogg','.flac','.m4a','.wav','.aac']:return self.reply({'error':'Format non reconnu.'})
+            source=bool(size)
+            flags=self.headers.get('X-Flags','ants')
+            if k and not set(flags)&set('ants'):raise ValueError('Choisis au moins un élément.')
+            ext=Path(name).suffix.lower() if source else '.mp3'
+            if ext not in ['.mp3','.ogg','.flac','.m4a','.wav','.aac'] and (k or ext not in ['.html','.htm']):raise ValueError('Format non reconnu.')
             with tempfile.TemporaryDirectory(dir=root) as tmp:
                 file=Path(tmp)/('audio'+ext)
                 with file.open('wb') as f:
+                    if not source:f.write(base64.b64decode(lib.load(lib.music/(k+'.json'))['audio'][2],validate=True))
                     while size:
                         chunk=self.rfile.read(min(1024**2,size))
-                        if not chunk:raise ValueError()
+                        if not chunk:raise ValueError('Fichier interrompu.')
                         f.write(chunk);size-=len(chunk)
-                with open('analysis.log','w',encoding='utf8') as log:
-                    p=subprocess.Popen([str(python),'-X','utf8','-u','import_song.py',str(file),Path(name).stem[:220],'detail' if self.headers.get('X-Quality')=='detail' else 'standard'],stdout=subprocess.PIPE,stderr=log,encoding='utf8',creationflags=subprocess.CREATE_NO_WINDOW)
-                    for line in p.stdout:job=line.strip()
-                    if p.wait()!=0:return self.reply({'error':job[5:] if job.startswith('FAIL ') else 'Impossible de lire ce morceau. Vérifie le format et la durée.'})
-                    return self.reply({'duplicate':job=='DUP'})
-        except Exception:return self.reply({'error':'Import impossible. Vérifie le fichier et l’espace disponible.'})
+                title=lib.load(lib.music/(k+'.info'))['title'] if k else Path(name).stem[:220]
+                if lib.cfg['autoBackup'] and not k:
+                    with edit_lock:lib.backup()
+                return self.reply(lib.run(file,title,self.headers.get('X-Quality','standard'),notify,k,flags,source))
+        except Exception as exc:
+            return self.reply({'error':str(exc)[:240] or 'Échec de l’opération.'})
         finally:
             job='';last=time.monotonic();lock.release()
 

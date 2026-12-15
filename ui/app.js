@@ -9,7 +9,8 @@ const persist=()=>{
  const body=JSON.stringify(db);
  saving=saving.then(()=>fetch('prefs',{method:'POST',headers:{'X-Orpheus':'1'},body,keepalive:new Blob([body]).size<64000})).then(r=>{if(!r.ok)throw Error()}).catch(()=>alert('Sauvegarde impossible. Vérifie que le moteur local fonctionne.'));
 };
-window.readPlayer=id=>db.players?.[id]||{};
+let defaults16={};
+window.readPlayer=id=>db.players?.[id]||{speed:defaults16.speed,master:defaults16.volume};
 window.writePlayer=(id,settings)=>{
  db.players??={};
  db.players[id]=settings;
@@ -78,7 +79,7 @@ function draw(){
  let duration=Math.round(items.reduce((v,s)=>v+s.duration,0)/60);
  let cards=items.map(s=>{
    let [title,artist]=meta(s);
-   return '<div class="card"><button class="cover" aria-label="Ouvrir '+esc(title)+'" data-open="'+s.id+'">'+art(s)+'<span class="play">'+icon('play')+'</span></button><div class="info"><button data-open="'+s.id+'" class="title" title="'+esc(title)+'">'+esc(title)+'</button><p>'+esc(artist)+'</p><div class="line"><span>'+time(s.duration)+'　·　'+s.bpm+' BPM</span><button class="icon" data-assign="'+s.id+'" title="Ajouter ou retirer des playlists">'+icon('add')+'</button></div></div></div>'
+   return '<div class="card"><button class="cover" aria-label="Ouvrir '+esc(title)+'" data-open="'+s.id+'">'+art(s)+'<span class="play">'+icon('play')+'</span></button><div class="info"><button data-open="'+s.id+'" class="title" title="'+esc(title)+'">'+esc(title)+'</button><p>'+esc(artist)+'</p><div class="line"><span>'+time(s.duration)+'　·　'+s.bpm+' BPM</span><button class="rean" data-rean="'+s.id+'">Réanalyser</button><button class="icon" data-assign="'+s.id+'" title="Ajouter ou retirer des playlists">'+icon('add')+'</button></div></div></div>'
  }).join('');
  $('content').innerHTML='<div class="cap">'+(list?'Playlist':'Collection locale')+'</div><div class="section"><h1>'+esc(list?list.name:'Ma bibliothèque')+'</h1>'+(list?'<button data-edit>Modifier</button>':'')+'</div><p>'+items.length+' morceau'+(items.length>1?'x':'')+'　·　'+duration+' min</p>'+
  (cards?'<div class="grid">'+cards+'</div>':'<div class="empty"><h2>'+(q?'Aucun résultat':list?'Choisis tes morceaux':'Ton premier morceau')+'</h2>'+(!q?(list?'<button data-edit>Ajouter des morceaux</button>':'<p>Importe un fichier audio ou une ancienne session HTML.</p><button class="primary" data-import>Importer</button>'):'')+'</div>')+
@@ -130,17 +131,18 @@ function edit(id,assign){
  $('dialog').showModal()
 }
 const playerSource=fetch('player.html').then(r=>r.text());
-async function openSong(id){
+async function openSong(id,compare=''){
+ $('frame').dataset.compare=compare;
  current=lessons.concat(songs).find(s=>s.id===id);if(!current)return;
  $('session').hidden=false;
- $('context').textContent=current.tip||'Ma bibliothèque  /  '+meta(current)[0];
+ $('context').textContent=compare?(compare==='new'?'Proposition':'Analyse actuelle')+' · consultation seule · '+meta(current)[0]:current.tip||'Ma bibliothèque  /  '+meta(current)[0];
  $('done').hidden=!current.tip;
  $('done').textContent=db.passed.includes(id)?'Validé ✓  ·  Annuler':'Valider l’exercice';
  $('frame').dataset.track=id;
  $('frame').srcdoc=await playerSource;
  $('frame').focus()
 }
-function back(){$('frame').srcdoc='';$('session').hidden=true;current=null;draw()}
+function back(){$('frame').srcdoc='';$('session').hidden=true;current=null;draw();if($('frame').dataset.compare)proposal($('frame').dataset.track)}
 $('done').onclick=()=>{let id=current.id;db.passed=db.passed.includes(id)?db.passed.filter(k=>k!==id):[...db.passed,id];persist();back()};
 $('back').onclick=back;
 $('cancel').onclick=()=>$('dialog').close();
@@ -152,6 +154,7 @@ document.addEventListener('click',e=>{
  if(d.open)openSong(d.open);
  if(d.new!==undefined)edit();
  if(d.edit!==undefined)edit(view);
+ if(d.rean)proposal(d.rean);
  if(d.assign)edit(null,d.assign);
  if((d.import!==undefined||b.id==='import')&&!$('import').disabled)$('files').click()
 });
@@ -165,8 +168,8 @@ function receive(m){
  }
  if(m.status){
    const parts=m.status.match(/(\d+) \/ (\d+) s/);
-   if(parts){percent=Math.round(5+64*parts[1]/parts[2]);status=m.status.includes('détaillée')?'HTDemucs FT · séparation détaillée':'Séparation de la batterie'}
-   const step={SESSION:[35,'Import de la session'],TRANSCRIPTION:[72,'Transcription des frappes'],TEMPO:[87,'Détection du tempo'],ENCODAGE:[95,'Préparation du lecteur']}[m.status];
+   if(parts&&percent<72){percent=Math.round(5+64*parts[1]/parts[2]);status=m.status.includes('détaillée')?'HTDemucs FT · séparation détaillée':'Séparation de la batterie'}
+   const step={CROSS:[80,'Vérification croisée'],RETRY:[3,'Nouvel essai sur processeur'],SESSION:[35,'Import de la session'],TRANSCRIPTION:[72,'Transcription des frappes'],TEMPO:[87,'Détection du tempo'],ENCODAGE:[95,'Préparation du lecteur']}[m.status];
    if(step)[percent,status]=step
  }
  if(m.failed)results.push(m.failed+' · '+m.reason);
@@ -179,8 +182,8 @@ function receive(m){
  }else p.innerHTML='<b>'+esc(batch)+'</b><p>'+esc(status)+' · '+percent+' %</p><progress max="100" value="'+percent+'"></progress>'
 }
 const get=async path=>(await fetch(path)).json();
-Promise.all([get('practice/index.json'),get('catalog'),get('prefs')]).then(data=>{
- [lessons,songs,db]=data;draw()
+Promise.all([get('practice/index.json'),get('catalog'),get('prefs'),get('config')]).then(data=>{
+ [lessons,songs,db,defaults16]=data;$('quality').value=defaults16.quality;draw()
 }).catch(()=>{$('content').textContent='Rouvre Orpheus depuis le Bureau pour retrouver ta bibliothèque.'});
 setInterval(()=>get('status').then(m=>{if(m.status&&$('import').disabled)receive(m)}).catch(()=>{}),1500);
 $('files').onchange=async e=>{

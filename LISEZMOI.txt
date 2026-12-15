@@ -1,6 +1,6 @@
-# Orpheus pour Windows · 1.5
+# Orpheus pour Windows · 1.6
 
-La version 1.5 réunit les morceaux, les playlists et vingt exercices progressifs dans une application Windows. Sur le PC déjà équipé, lance Orpheus depuis le Bureau. Le raccourci ouvre une fenêtre dédiée de Microsoft Edge (ou Chrome) et un service Python accessible sur la boucle locale uniquement. Sur ce PC, le moteur CPU est installé dans %LOCALAPPDATA%\Orpheus avec ses quatre modèles. Cette version ne demande pas de compte, de GPU ou de service cloud.
+Orpheus réunit les morceaux, les playlists et vingt exercices progressifs dans une application Windows. Le raccourci de bureau ouvre une fenêtre Edge ou Chrome et un service Python sur la boucle locale. Le traitement audio est local. La carte NVIDIA est facultative.
 
 ## Démarrage depuis GitHub
 
@@ -8,7 +8,47 @@ Télécharge et décompresse le dépôt, puis suis les instructions de la sectio
 
 [Ancien notebook Colab 1.1](https://colab.research.google.com/github/Gab-brt/Orpheus/blob/main/Batterie.ipynb) · [Démo autonome 1.1](https://github.com/Gab-brt/Orpheus/blob/main/Demo.html)
 
-## Premier essai avec Orpheus 1.5
+## Essayer Studio sur un morceau existant
+
+1. Lance Orpheus depuis le Bureau. Sous la pochette, clique sur **Réanalyser**. Le lecteur continue de fonctionner avec les titres déjà importés.
+2. Choisis **Studio · qualité**. Si tu as conservé le fichier source de la même édition du morceau, indique-le pour éviter une nouvelle compression en entrée. Sinon, laisse le champ vide. Orpheus utilise la piste originale de la session, qui est déjà compressée. Une différence de durée supérieure à une demi-seconde est refusée. Deux éditions de même durée peuvent malgré tout avoir un décalage.
+3. Pour un premier essai, laisse les quatre cases cochées. Chaque élément décoché reste inchangé. Pour conserver des repères manuels, décoche **Structure et repères**. Tu peux aussi recalculer la structure seule.
+4. Laisse la fenêtre ouverte. Dans la comparaison, choisis **Écouter et voir** de chaque côté. Le lecteur démarre en batterie seule. Vérifie le même passage dans les deux versions et clique sur **Retour**. La comparaison est en lecture seule. La proposition reste disponible via **Réanalyser**.
+5. Choisis **Écarter la proposition** ou **Sauvegarder et remplacer**. Avant remplacement, Orpheus archive la bibliothèque. La nouvelle analyse devient la référence. Fidèle, Simplifiée et Personnelle gardent leurs propres notes et leur tempo. Vérifie leur synchronisation avec les nouvelles pistes. Les validations de frappes sont remises à zéro si les notes sont recalculées.
+
+## Vérifier les frappes
+
+Dans le lecteur, ouvre **Studio**. L’affichage coloré est facultatif. L’indice résume la concordance entre trois détections, leur précision temporelle et certaines ambiguïtés d’instrument. Les passes partagent des modèles et peuvent se tromper ensemble. Il ne s’agit pas d’une probabilité de réussite.
+
+- Choisis **Faible** pour commencer par les indices inférieurs à 50. **À vérifier** affiche les indices inférieurs à 75. **Toutes** inclut toutes les frappes qui n’ont pas été traitées.
+- Les flèches changent de frappe. **Écouter à 65 %** boucle sur la batterie isolée autour de la note. **Revenir à mon écoute** restaure le mix, la vitesse, le passage et la position précédents, en pause.
+- **Valider** classe la note sans la modifier. **Corriger** remplace l’instrument ou retire la note dans Fidèle, en conservant l’analyse d’origine. La première alternative est une suggestion parmi les instruments souvent confondus. Pour affiner la position ou la technique, utilise **Modifier**. **Revoir** remet les validations en attente et garde les corrections.
+- Si ta session date d’une version antérieure, lance une réanalyse Studio avec **Frappes et techniques** pour obtenir ces indices.
+
+## Travailler une section
+
+Dans **Studio**, utilise les flèches ou la liste pour rejoindre une section. Les repères apparaissent sur la forme d’onde. **Boucler** répète le passage. **Simplifier ce passage** démarre au niveau 2, que tu peux changer dans Adapter.
+
+Les noms, les limites et le swing sont des estimations. Les anciens morceaux proposent des repères simples en attendant la réanalyse. Ouvre **Modifier les repères** pour renommer une partie, changer son début en secondes, couper au curseur ou retirer une limite. Le premier repère commence à zéro. Les repères suivants définissent la fin de chaque partie.
+
+## Régler la batterie guide et le tempo
+
+Active **♪ Guide**. Dans **Studio**, sélectionne un instrument pour ajuster son volume et sa position stéréo. La réverbération est commune. **Varier les frappes** introduit de faibles variations de hauteur et de volume, sans changer les instants. Ces effets sont désactivés au départ. **Mixage** permet de choisir **Avec musique** ou **Guide seul**. Le guide suit la partition affichée, y compris les adaptations.
+
+Dans **Modifier → Calage**, choisis une variante modifiable. Sélectionne 3/4, 4/4 ou 6/8, puis **Appliquer la signature**. Le changement concerne toute la variante. Il conserve les instants des frappes et remplace les points d’ancrage après confirmation. En 6/8, le BPM correspond à la noire pointée et le clic suit les six croches. La détection automatique part du 4/4. Les changements de signature en cours de morceau ne sont pas pris en charge dans une seule variante.
+
+## Réglages, calcul et sauvegardes
+
+**Réglages · V1.6** se trouve en bas à gauche. Studio est le mode initial. Standard et Détaillée restent disponibles. Le moteur utilise CUDA pour la séparation si la mémoire disponible le permet. La reconnaissance des frappes et la grille restent sur le processeur. Le budget vidéo est appliqué aux moteurs séparément. Le pilote et les bibliothèques peuvent occuper de la mémoire supplémentaire. Si une analyse échoue sur le GPU, Orpheus la retente sur le processeur.
+
+**Modèles et diagnostic** vérifie les quatre empreintes et peut télécharger les versions prévues par Orpheus. Le test de calcul mesure vingt produits matriciels. Pour connaître la durée réelle, consulte **Dernières analyses**. Le démarrage sur GPU peut prendre un moment. Les réglages de volume et de vitesse ne changent pas les préférences des titres déjà ouverts.
+
+**Créer une copie** archive tous les morceaux, les variantes, les playlists, la progression et les préférences. Les modèles, l’environnement GPU et les propositions non validées restent en dehors des archives. **Restaurer** revient à l’état choisi après création d’une nouvelle copie. Les chemins des dossiers actuels sont conservés. Une archive peut occuper presque autant de place que la bibliothèque. La sauvegarde avant chaque import est facultative. Pour changer le stockage musical, indique un nouveau dossier sur un disque local et enregistre. La copie d’origine reste disponible.
+
+Garde ces archives privées. Ferme les autres fenêtres Orpheus avant une restauration. Pour une copie externe, conserve un fichier ZIP du dossier indiqué dans **Stockage**. Pour le retrouver dans l’application, remets-le dans le dossier des archives sous son nom d’origine.
+
+
+## Adapter la partition
 
 1. Ouvre un titre et clique sur **Adapter**. Sélectionne l’analyse d’origine ou la variante Fidèle si elle existe. Essaie les niveaux 1 à 5. Les changements sont prévisualisés sans écraser ton travail.
 2. Coche **Voir les notes retirées**. Les ovales gris indiquent les frappes masquées. Les notes conservées gardent leur instrument et leur instant d’origine.
@@ -39,9 +79,10 @@ Dans **Personnaliser le rythme**, ajuste les curseurs par famille, la coordinati
 
 ## Analyse des nouveaux fichiers audio
 
-- **Standard** conserve le moteur de la V1.4 et reste le choix par défaut.
-- **Détaillée** utilise le modèle HTDemucs FT spécialisé pour la batterie, avec des blocs superposés à 50 %. La reconnaissance conserve OAF Drums et ADTOF. Un recalage fin cherche les attaques nettes autour des frappes détectées. Le calcul est plus long et ne garantit pas moins d’erreurs. Les deux modes fonctionnent localement sur le processeur dans cette installation.
-- Choisis le mode à côté d’**Importer** avant de sélectionner un fichier audio. Les anciennes sessions HTML réutilisent leur analyse. Les morceaux existants restent tels quels. Pour comparer, importe de nouveau le fichier audio en mode détaillé. Si la piste de batterie obtenue est différente, un nouveau titre apparaît, marqué Analyse détaillée dans le lecteur.
+- **Standard** conserve le moteur de la V1.4.
+- **Studio** est le mode par défaut. Il combine deux séparateurs et trois détections avant le recalage du tempo et l’estimation des techniques. Sa durée dépend du matériel. Les notes faibles, toms et cymbales restent à vérifier.
+- **Détaillée** utilise le modèle HTDemucs FT spécialisé pour la batterie, avec des blocs superposés à 50 %. La reconnaissance conserve OAF Drums et ADTOF. Un recalage fin cherche les attaques nettes autour des frappes détectées. Le calcul est plus long et ne garantit pas moins d’erreurs.
+- Choisis le mode à côté d’**Importer** avant de sélectionner un fichier audio. Les anciennes sessions HTML réutilisent leur analyse. Les morceaux existants restent tels quels. Pour comparer, clique sur **Réanalyser** sous la pochette.
 - La banque de sons du guide est incluse. Le modèle supplémentaire est déjà présent sur le PC équipé. Sur une installation depuis les sources, le premier import détaillé télécharge environ 316 Mo supplémentaires. Les fichiers audio personnels ne sont pas envoyés au fournisseur des modèles.
 
 
@@ -55,7 +96,7 @@ Dans **Personnaliser le rythme**, ajuste les curseurs par famille, la coordinati
 4. Clique sur **Voir l’original**, puis reviens à la variante pour comparer les indications. Le bouton **Original** en haut règle uniquement l’écoute audio.
 5. Attends la mention **Enregistré** et clique sur **Terminer**. La variante choisie pilote désormais la partition et la batterie animée.
 
-L’éditeur modifie les indications de jeu, le placement des frappes et la grille du métronome. Tu entends toujours l’enregistrement d’origine ou ses pistes séparées. La correction d’une note ne produit aucun nouveau son.
+L’éditeur modifie les indications de jeu, le placement des frappes et la grille du métronome. Tu entends toujours l’enregistrement d’origine ou ses pistes séparées. Active le guide pour écouter les corrections.
 
 ### Note
 
@@ -86,8 +127,7 @@ L’analyse originale est protégée. Les trois variantes **Fidèle**, **Simplif
 
 La sauvegarde est automatique. Ctrl S relance la sauvegarde. Ctrl Z et Ctrl Y annulent et rétablissent jusqu’à 50 modifications par variante tant que le lecteur est ouvert. Ctrl C et Ctrl V copient et collent les mesures hors des champs de saisie. Échap quitte l’édition.
 
-Pour une sauvegarde externe, ferme Orpheus puis copie le dossier **partitions** avec **ui/music** et **progression.json** dans le répertoire d’installation. Ne publie pas ces données personnelles.
-
+Pour sauvegarder tes variantes et les morceaux ensemble, utilise **Créer une copie** dans les réglages.
 
 ## Jouer
 
@@ -132,7 +172,7 @@ Les notes colorées et l’anticipation sont désactivées au départ. Active l�
 
 ## Données
 
-Ferme l’application avant une sauvegarde. Dans %LOCALAPPDATA%\Orpheus, copie les dossiers partitions et ui\music et le fichier progression.json (créé à la première sauvegarde). Conserve ces fichiers privés. Les fichiers originaux ne sont pas modifiés. Le profil de fenêtre et les modèles sont indépendants des données musicales. Utilise une seule fenêtre à la fois.
+Les données musicales et les sauvegardes sont privées. Le dossier des morceaux est configurable. Utilise une seule fenêtre à la fois.
 
 ## Sources
 
@@ -142,6 +182,14 @@ Cette archive est destinée au développement. L’installation locale comprend 
     python orpheus.py
 
 Sur une installation neuve, la première analyse nécessite une connexion pour télécharger les modèles dans models. Les modèles et le runtime Python ne sont pas inclus dans les sources. Le lecteur de bureau se trouve dans ui/player.html. Le fichier player.html à la racine conserve le modèle d’export autonome. Exécuter build.py avec Pillow pour reconstruire l’icône. Les exercices sont inclus dans ui/practice. Pour les reconstruire, exécuter exercises.py depuis un dossier contenant le pack Big Rusty WAV sous le nom kit.zip avec scipy, soundfile, numpy et imageio-ffmpeg.
+
+### Accélération NVIDIA facultative depuis les sources
+
+Sur Windows x64 et Python 3.12, installe d’abord les dépendances ci-dessus. Pour ajouter PyTorch 2.8.0 CUDA 12.8 et ONNX Runtime GPU 1.23.2 dans un sous-dossier séparé, lance la commande suivante avec un pilote NVIDIA compatible et au moins 13 Go libres pendant le téléchargement.
+
+    python install_gpu.py
+
+Les paquets vérifiés sont extraits dans gpu. Ils ne sont pas inclus dans le ZIP des sources. Le calcul CPU reste disponible. L’option **Utiliser le GPU si disponible** et le test de calcul sont dans les réglages.
 
 ## Crédits
 
