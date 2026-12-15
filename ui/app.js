@@ -7,7 +7,13 @@ $('glass').innerHTML=icon('search');
 let songs=[],lessons=[],view='library',current=null,db={lists:[],passed:[]},saving=Promise.resolve();
 const persist=()=>{
  const body=JSON.stringify(db);
- saving=saving.then(()=>fetch('prefs',{method:'POST',headers:{'X-Orpheus':'1'},body,keepalive:true})).then(r=>{if(!r.ok)throw Error()}).catch(()=>alert('Sauvegarde impossible. Vérifie que le moteur local fonctionne.'));
+ saving=saving.then(()=>fetch('prefs',{method:'POST',headers:{'X-Orpheus':'1'},body,keepalive:new Blob([body]).size<64000})).then(r=>{if(!r.ok)throw Error()}).catch(()=>alert('Sauvegarde impossible. Vérifie que le moteur local fonctionne.'));
+};
+window.readPlayer=id=>db.players?.[id]||{};
+window.writePlayer=(id,settings)=>{
+ db.players??={};
+ db.players[id]=settings;
+ persist()
 };
 const levelNames=['Les fondamentaux','Premiers rythmes','Coordination','Indépendance et rudiments','Mise en pratique'];
 const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');

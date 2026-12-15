@@ -23,3 +23,5 @@ test-progress.json
 __pycache__/
 .venv/
 .env
+
+!ui/index.html
