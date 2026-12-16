@@ -4,13 +4,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const paths={library:'M4 4v16M9 4v16M14 5l6 14',book:'M12 6Q6 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14',list:'M3 5h16M3 11h9M3 17h6M19 11v7a3 2 0 1 1-3-2h3l0-5 3 1',search:'M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0',add:'M3 5h17M3 11h9M3 17h7M18 12v10m-5-5h10',play:'M8 5L19 12 8 19Z',next:'M4 12h16m-6-6 6 6-6 6'};
 function icon(key){return '<svg width="20" height="20" viewBox="0 0 24 24" fill="'+(key==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>'}
 $('glass').innerHTML=icon('search');
-let songs=[],lessons=[],view='library',current=null,db={lists:[],passed:[]},saving=Promise.resolve();
+let songs=[],lessons=[],view='home',current=null,db={lists:[],passed:[]},saving=Promise.resolve();
+const isTour17=window!==top && window.frameElement?.id==='visitScreen';
 const persist=()=>{
+ if(isTour17)return Promise.resolve();
  const body=JSON.stringify(db);
  saving=saving.then(()=>fetch('prefs',{method:'POST',headers:{'X-Orpheus':'1'},body,keepalive:new Blob([body]).size<64000})).then(r=>{if(!r.ok)throw Error()}).catch(()=>alert('Sauvegarde impossible. Vérifie que le moteur local fonctionne.'));
 };
 let defaults16={};
-window.readPlayer=id=>db.players?.[id]||{speed:defaults16.speed,master:defaults16.volume};
+window.readPlayer=id=>({speed:defaults16.speed,master:defaults16.volume,...db.appearance?.initial,...db.players?.[id]});
 window.writePlayer=(id,settings)=>{
  db.players??={};
  db.players[id]=settings;
@@ -20,6 +22,7 @@ window.writePlayer=(id,settings)=>{
 let writes=Promise.resolve(),pending=0;
 const unsaved=new Map();
 window.storeScore=(id,state)=>{
+ if(isTour17)return Promise.resolve();
  const body=JSON.stringify(state);
  unsaved.set(id,body);pending++;
  const task=writes.then(async()=>{
@@ -31,6 +34,7 @@ window.storeScore=(id,state)=>{
  return task
 };
 window.loadScore=async id=>{
+ if(isTour17)return {};
  await writes;
  if(unsaved.has(id))return JSON.parse(unsaved.get(id));
  const r=await fetch('score/'+id);
@@ -63,28 +67,11 @@ function art(s){
  }
  return '<svg class="art" viewBox="0 0 480 296" aria-hidden="true">'+p+'</svg>'
 }
-function meta(s){
+function originalMeta(s){
  let a=s.title.replace(/\s*\((Official Audio|Lyrics|Official Video)\)\s*$/i,'').split(' - ');
  return a.length>1?[a.slice(1).join(' - '),a[0]]:[a[0],'Session locale']
 }
 function openView(v){view=v;$('search').value='';draw();window.scrollTo(0,0)}
-function draw(){
- const learn=view==='learn',list=db.lists.find(l=>l.id===view);
- const side=(key,title,id)=>'<button data-tab="'+id+'" class="'+(id===view?'active':'')+'">'+icon(key)+'<b>'+esc(title)+'</b></button>';
- $('nav').innerHTML=side('library','Bibliothèque','library')+side('book','Apprentissage','learn')+'<div class="cap">Mes playlists<button class="plus" data-new title="Créer une playlist">+</button></div>'+db.lists.map(l=>side('list',l.name,l.id)).join('')+(!db.lists.length?'<button data-new>＋ Créer une playlist</button>':'');
- $('search').placeholder=learn?'Rechercher un exercice':'Rechercher un morceau';
- let q=$('search').value.trim().toLowerCase();
- if(learn){course(q);return}
- let items=songs.filter(s=>(!list||list.songs.includes(s.id))&&s.title.toLowerCase().includes(q));
- let duration=Math.round(items.reduce((v,s)=>v+s.duration,0)/60);
- let cards=items.map(s=>{
-   let [title,artist]=meta(s);
-   return '<div class="card"><button class="cover" aria-label="Ouvrir '+esc(title)+'" data-open="'+s.id+'">'+art(s)+'<span class="play">'+icon('play')+'</span></button><div class="info"><button data-open="'+s.id+'" class="title" title="'+esc(title)+'">'+esc(title)+'</button><p>'+esc(artist)+'</p><div class="line"><span>'+time(s.duration)+'　·　'+s.bpm+' BPM</span><button class="rean" data-rean="'+s.id+'">Réanalyser</button><button class="icon" data-assign="'+s.id+'" title="Ajouter ou retirer des playlists">'+icon('add')+'</button></div></div></div>'
- }).join('');
- $('content').innerHTML='<div class="cap">'+(list?'Playlist':'Collection locale')+'</div><div class="section"><h1>'+esc(list?list.name:'Ma bibliothèque')+'</h1>'+(list?'<button data-edit>Modifier</button>':'')+'</div><p>'+items.length+' morceau'+(items.length>1?'x':'')+'　·　'+duration+' min</p>'+
- (cards?'<div class="grid">'+cards+'</div>':'<div class="empty"><h2>'+(q?'Aucun résultat':list?'Choisis tes morceaux':'Ton premier morceau')+'</h2>'+(!q?(list?'<button data-edit>Ajouter des morceaux</button>':'<p>Importe un fichier audio ou une ancienne session HTML.</p><button class="primary" data-import>Importer</button>'):'')+'</div>')+
- '<p style="font-size:13px;margin-top:24px">Import local　·　MP3, WAV, FLAC, M4A, AAC, OGG ou session HTML Orpheus</p>'
-}
 function course(q){
  const next=lessons.find(x=>!db.passed.includes(x.id));
  let html='<div class="cap">École de batterie</div><h1>Apprentissage</h1><div class="course"><div><div class="cap">'+db.passed.length+' / '+lessons.length+' exercices validés</div><h2>'+esc(next?next.title:'Parcours terminé')+'</h2><progress max="20" value="'+db.passed.length+'"></progress></div>'+(next?'<button class="primary" data-open="'+next.id+'">'+(db.passed.length?'Continuer':'Commencer')+' →</button>':'')+'</div>';
@@ -131,8 +118,13 @@ function edit(id,assign){
  $('dialog').showModal()
 }
 const playerSource=fetch('player.html').then(r=>r.text());
-async function openSong(id,compare=''){
- $('frame').dataset.compare=compare;
+async function openSong(id,compare='',resume=false){
+ if(current&&current.id===id&&!compare&&!$('frame').dataset.compare){expand17();return}
+ if(current)closePlayer17();
+ $('frame').dataset.resume=resume?'1':'';
+ if(!compare&&song17(id)){db.recent=[id,...(db.recent||[]).filter(k=>k!==id)].slice(0,30);persist()}
+ expand17();
+ $('frame').dataset.compare=compare;$('min17').hidden=!!compare;
  current=lessons.concat(songs).find(s=>s.id===id);if(!current)return;
  $('session').hidden=false;
  $('context').textContent=compare?(compare==='new'?'Proposition':'Analyse actuelle')+' · consultation seule · '+meta(current)[0]:current.tip||'Ma bibliothèque  /  '+meta(current)[0];
@@ -142,16 +134,19 @@ async function openSong(id,compare=''){
  $('frame').srcdoc=await playerSource;
  $('frame').focus()
 }
-function back(){$('frame').srcdoc='';$('session').hidden=true;current=null;draw();if($('frame').dataset.compare)proposal($('frame').dataset.track)}
+function back(){
+ const compare=$('frame').dataset.compare,id=current?.id;
+ closePlayer17();draw();if(compare)proposal(id)
+}
 $('done').onclick=()=>{let id=current.id;db.passed=db.passed.includes(id)?db.passed.filter(k=>k!==id):[...db.passed,id];persist();back()};
 $('back').onclick=back;
 $('cancel').onclick=()=>$('dialog').close();
-$('search').oninput=draw;
+$('search').oninput=()=>draw();
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
  if(d.tab)openView(d.tab);
- if(d.open)openSong(d.open);
+ if(d.open)openSong(d.open,'',d.resume==='1');
  if(d.new!==undefined)edit();
  if(d.edit!==undefined)edit(view);
  if(d.rean)proposal(d.rean);
@@ -182,10 +177,12 @@ function receive(m){
  }else p.innerHTML='<b>'+esc(batch)+'</b><p>'+esc(status)+' · '+percent+' %</p><progress max="100" value="'+percent+'"></progress>'
 }
 const get=async path=>(await fetch(path)).json();
-Promise.all([get('practice/index.json'),get('catalog'),get('prefs'),get('config')]).then(data=>{
- [lessons,songs,db,defaults16]=data;$('quality').value=defaults16.quality;draw()
+document.addEventListener('DOMContentLoaded',()=>{
+Promise.all(isTour17?[get('practice/index.json'),[],{lists:[],passed:[]},{speed:100,volume:85,quality:'studio'}]:[get('practice/index.json'),get('catalog'),get('prefs'),get('config')]).then(data=>{
+ [lessons,songs,db,defaults16]=data;$('quality').value=defaults16.quality;apply17();draw();window.startTour17?.()
 }).catch(()=>{$('content').textContent='Rouvre Orpheus depuis le Bureau pour retrouver ta bibliothèque.'});
-setInterval(()=>get('status').then(m=>{if(m.status&&$('import').disabled)receive(m)}).catch(()=>{}),1500);
+});
+if(!isTour17)setInterval(()=>get('status').then(m=>{if(m.status&&$('import').disabled)receive(m)}).catch(()=>{}),1500);
 $('files').onchange=async e=>{
  const files=Array.from(e.target.files);e.target.value='';
  if(!files.length)return;

@@ -16,6 +16,22 @@ prefix='/'+secrets.token_urlsafe(24)+'/'
 lock=threading.Lock()
 last=time.monotonic()
 job=''
+def embedded_cover(file,track):
+    if file.suffix not in ('.mp3','.m4a','.flac','.ogg'):return
+    try:
+        import imageio_ffmpeg
+        image=file.with_name('cover.jpg')
+        subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-nostdin','-v','error',
+            '-protocol_whitelist','file','-format_whitelist','mp3,flac,ogg,mov,mp4,m4a,3gp,3g2,mj2',
+            '-i',str(file),'-map','0:v:0','-frames:v','1','-vf','scale=600:600:force_original_aspect_ratio=decrease',
+            '-q:v','3',str(image)],timeout=10,check=True,stderr=subprocess.DEVNULL,creationflags=lib.no_window)
+        if image.is_file() and image.stat().st_size<2000000:
+            dest=ui/'covers'/(track+'.jpg')
+            dest.parent.mkdir(exist_ok=True)
+            image.replace(dest)
+    except Exception:pass
+
+
 def catalog():
     return [json.loads(f.read_text(encoding='utf8')) for f in sorted(lib.music.glob('*.info'),key=lambda p:-p.stat().st_mtime)]
 # Écriture atomique des corrections par titre, séparément des enregistrements.
@@ -80,11 +96,16 @@ class Handler(BaseHTTPRequestHandler):
         if key=='status':return self.reply({'status':job})
         if key=='catalog':
             songs=catalog()
+            for entry in songs:
+                if (ui/'covers'/(entry['id']+'.jpg')).is_file():entry['localCover']=True
             (root/'start.log').write_text(time.ctime()+' | Bibliothèque ouverte | '+str(len(songs))+' morceaux',encoding='utf8')
             return self.reply(songs)
         if key=='prefs':return self.reply(prefs.read_bytes() if prefs.exists() else {'lists':[],'passed':[]})
+        if re.fullmatch(r'covers/(?:[0-9]{1,14}|[a-f0-9]{24})\.jpg',key):
+            cover=ui/key
+            if cover.is_file():return self.reply(cover.read_bytes(),'image/jpeg')
         if key=='orpheus.ico':return self.reply((root/key).read_bytes(),'image/x-icon')
-        if key in ['index.html','player.html','kit.json','style.css','app.js','studio.js','studio.css'] or re.fullmatch(r'(?:(?:candidate|music)/[0-9a-f]{24}|practice/(?:index|lesson[0-9]+))\.json',key):
+        if key in ['index.html','player.html','kit.json','style.css','app.js','studio.js','studio.css','modern.css','modern.js','tour.js','tour.css'] or re.fullmatch(r'(?:(?:candidate|music)/[0-9a-f]{24}|practice/(?:index|lesson[0-9]+))\.json',key):
             f=ui/key
             if key.startswith('candidate/'):f=lib.pending/f.name
             if key.startswith('music/'):f=lib.music/f.name
@@ -103,6 +124,29 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,TypeError,KeyError,IndexError,OSError):
                 return self.reply({},code=400)
             return self.reply({'ok':True})
+        if key in ['albums','artwork'] and 0<size<2048:
+            try:
+                import urllib.request
+                data=json.loads(self.rfile.read(size))
+                def apple(path):
+                    with urllib.request.urlopen('https://itunes.apple.com/'+path,timeout=12) as res:
+                        return json.loads(res.read(2000000))['results']
+                if key=='albums':
+                    query=urllib.parse.urlencode(dict(term=data['term'][:160],entity='album',limit=10,country='US'))
+                    return self.reply([dict(id=a['collectionId'],title=a['collectionName'],artist=a['artistName']) for a in apple('search?'+query)])
+                album=str(data['id'])
+                if not re.fullmatch('[0-9]{1,14}',album):raise ValueError()
+                dest=ui/'covers'/(album+'.jpg')
+                if not dest.is_file():
+                    url=apple('lookup?id='+album)[0]['artworkUrl100'].replace('100x100bb','600x600bb')
+                    if not re.match(r'https://[a-z0-9.-]+\.mzstatic\.com/',url):raise ValueError()
+                    with urllib.request.urlopen(url,timeout=15) as res:raw=res.read(5000001)
+                    if len(raw)>5000000 or not raw.startswith(b'\xff\xd8'):raise ValueError()
+                    dest.parent.mkdir(exist_ok=True)
+                    with edit_lock:
+                        tmp=dest.with_suffix('.partial');tmp.write_bytes(raw);tmp.replace(dest)
+                return self.reply(dict(ok=True))
+            except Exception:return self.reply({'error':'Catalogue indisponible. Vérifie la connexion et réessaie.'})
         if key=='prefs' and 0<size<2000000:
             data=json.loads(self.rfile.read(size))
             if not isinstance(data.get('lists'),list) or not isinstance(data.get('passed'),list):return self.reply({},code=400)
@@ -147,7 +191,12 @@ class Handler(BaseHTTPRequestHandler):
                 title=lib.load(lib.music/(k+'.info'))['title'] if k else Path(name).stem[:220]
                 if lib.cfg['autoBackup'] and not k:
                     with edit_lock:lib.backup()
-                return self.reply(lib.run(file,title,self.headers.get('X-Quality','standard'),notify,k,flags,source))
+                existing=set(lib.music.glob('*.info')) if not k else set()
+                result=lib.run(file,title,self.headers.get('X-Quality','standard'),notify,k,flags,source)
+                if not k and not result['duplicate']:
+                    added=set(lib.music.glob('*.info'))-existing
+                    if len(added)==1:embedded_cover(file,added.pop().stem)
+                return self.reply(result)
         except Exception as exc:
             return self.reply({'error':str(exc)[:240] or 'Échec de l’opération.'})
         finally:

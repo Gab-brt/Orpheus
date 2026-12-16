@@ -1,4 +1,4 @@
-# Orpheus pour Windows · 1.6
+# Orpheus pour Windows · 1.7
 
 Orpheus réunit les morceaux, les playlists et vingt exercices progressifs dans une application Windows. Le raccourci de bureau ouvre une fenêtre Edge ou Chrome et un service Python sur la boucle locale. Le traitement audio est local. La carte NVIDIA est facultative.
 
@@ -8,9 +8,46 @@ Télécharge et décompresse le dépôt, puis suis les instructions de la sectio
 
 [Ancien notebook Colab 1.1](https://colab.research.google.com/github/Gab-brt/Orpheus/blob/main/Batterie.ipynb) · [Démo autonome 1.1](https://github.com/Gab-brt/Orpheus/blob/main/Demo.html)
 
+## Visite guidée
+
+Au premier démarrage, choisis **Commencer** ou **Passer**. Retrouve la visite depuis le menu de gauche, avec **Aide** dans le lecteur ou avec **F1**. Le sommaire permet de chercher une commande, par exemple « boucle » ou « calage ».
+
+La visite utilise un morceau de démonstration isolé. Utilise les flèches gauche et droite pour naviguer, **Échap** pour quitter. Tu peux reprendre une visite interrompue depuis le sommaire. Si tu jouais un morceau, il reste en pause à ta position.
+
+## Retrouver un morceau
+
+**Accueil** propose une reprise à la dernière position enregistrée à partir de la première écoute en V1.7. Le lecteur s’ouvre en pause. Le bouton **Retour** enregistre la position. La lecture enregistre aussi un point de reprise toutes les cinq secondes environ. Les aperçus temporaires de difficulté restent temporaires.
+
+Dans **Bibliothèque**, utilise la loupe pour chercher un titre, un artiste ou un tempo. Bascule entre les pochettes et la liste en haut à droite. Le cœur ajoute un favori. Le menu **•••** et le clic droit permettent de modifier le titre et l’artiste, de choisir une pochette, de gérer les playlists ou de réanalyser.
+
+**Réduire** garde le morceau ouvert en bas de l’écran pendant que tu parcours la bibliothèque. Clique sur son nom pour revenir au lecteur. Le curseur de droite règle le volume.
+
+## Afficher les pochettes
+
+À l’import d’un nouveau fichier audio compatible, Orpheus essaie d’extraire une image intégrée. Les sessions HTML et les anciens titres peuvent utiliser la recherche manuelle. Ouvre **•••**, vérifie les mots de recherche et clique sur **Rechercher**. Seuls les termes saisis sont envoyés au catalogue Apple pour cette recherche. Sélectionne un album pour télécharger sa pochette. Le titre reste modifiable séparément. Si aucun visuel n’est disponible, une illustration locale apparaît.
+
+Les pochettes sont mises en cache localement dans **ui/covers**. Elles sont indépendantes des archives musicales et du code source. Pour une migration complète, conserve aussi ce dossier. Les quatre albums reconnus par défaut sont Hotel California, Back to Black, Thriller et Out of the Blue. La correspondance par titre peut être corrigée dans le menu du morceau.
+
+## Jouer et s’entraîner
+
+- **Jouer** dégage la partition et la batterie. Le bouton rond en bas ou la touche Espace lance la lecture.
+- **Entraînement** ouvre un résumé. Sélectionne une plage de mesures, la vitesse, le niveau, le décompte et le métronome. Les onglets du panneau donnent accès à Boucles, Mixage, Tempo, Affichage, Adapter et Studio.
+- **Affichage** permet de choisir le fond de partition, les noms des éléments, l’anticipation lumineuse et la taille de la batterie. La vue est celle du batteur, avec le module central, la pédale de charleston à gauche et la grosse caisse à droite.
+- **Modifier** ouvre l’éditeur. Pour les morceaux analysés en Studio avec indices de confiance, le bouton **Vérifier les frappes** rejoint la réécoute assistée.
+- Les sections au-dessus de la forme d’onde sont cliquables. **F** active le plein écran. **A** et **B** définissent les bornes, **L** bascule la boucle, **G** le guide, **M** le clic. Ces raccourcis sont disponibles hors édition et hors saisie.
+
+## Mixer
+
+Le bouton **Mixage** en bas ouvre la console. Chaque tranche possède un panoramique horizontal, un curseur de volume vertical et un indicateur de niveau. **M** coupe le son et **S** isole une ou plusieurs pistes pendant que la console est ouverte. Ils sont relâchés à la fermeture. Le mode Original utilise la piste intégrale. Modifie Musique ou Batterie pour activer les pistes séparées. **Réglages fins** donne accès aux commandes détaillées.
+
+## Personnaliser
+
+Dans **Réglages → Apparence**, choisis le thème, la couleur, le prénom facultatif, la taille des menus et les animations. Les valeurs par défaut du lecteur concernent les morceaux ouverts pour la première fois. **Moteur et GPU** et **Stockage** mènent aux réglages avancés de la V1.6. Pour conserver une copie de la bibliothèque, utilise **Créer une copie**.
+
+
 ## Essayer Studio sur un morceau existant
 
-1. Lance Orpheus depuis le Bureau. Sous la pochette, clique sur **Réanalyser**. Le lecteur continue de fonctionner avec les titres déjà importés.
+1. Lance Orpheus depuis le Bureau. Sous la pochette, clique sur **••• → Réanalyser**. Le lecteur continue de fonctionner avec les titres déjà importés.
 2. Choisis **Studio · qualité**. Si tu as conservé le fichier source de la même édition du morceau, indique-le pour éviter une nouvelle compression en entrée. Sinon, laisse le champ vide. Orpheus utilise la piste originale de la session, qui est déjà compressée. Une différence de durée supérieure à une demi-seconde est refusée. Deux éditions de même durée peuvent malgré tout avoir un décalage.
 3. Pour un premier essai, laisse les quatre cases cochées. Chaque élément décoché reste inchangé. Pour conserver des repères manuels, décoche **Structure et repères**. Tu peux aussi recalculer la structure seule.
 4. Laisse la fenêtre ouverte. Dans la comparaison, choisis **Écouter et voir** de chaque côté. Le lecteur démarre en batterie seule. Vérifie le même passage dans les deux versions et clique sur **Retour**. La comparaison est en lecture seule. La proposition reste disponible via **Réanalyser**.
@@ -18,7 +55,7 @@ Télécharge et décompresse le dépôt, puis suis les instructions de la sectio
 
 ## Vérifier les frappes
 
-Dans le lecteur, ouvre **Studio**. L’affichage coloré est facultatif. L’indice résume la concordance entre trois détections, leur précision temporelle et certaines ambiguïtés d’instrument. Les passes partagent des modèles et peuvent se tromper ensemble. Il ne s’agit pas d’une probabilité de réussite.
+Dans le lecteur, ouvre **Entraînement → Studio**. L’affichage coloré est facultatif. L’indice résume la concordance entre trois détections, leur précision temporelle et certaines ambiguïtés d’instrument. Les passes partagent des modèles et peuvent se tromper ensemble. Il ne s’agit pas d’une probabilité de réussite.
 
 - Choisis **Faible** pour commencer par les indices inférieurs à 50. **À vérifier** affiche les indices inférieurs à 75. **Toutes** inclut toutes les frappes qui n’ont pas été traitées.
 - Les flèches changent de frappe. **Écouter à 65 %** boucle sur la batterie isolée autour de la note. **Revenir à mon écoute** restaure le mix, la vitesse, le passage et la position précédents, en pause.
@@ -39,7 +76,7 @@ Dans **Modifier → Calage**, choisis une variante modifiable. Sélectionne 3/4,
 
 ## Réglages, calcul et sauvegardes
 
-**Réglages · V1.6** se trouve en bas à gauche. Studio est le mode initial. Standard et Détaillée restent disponibles. Le moteur utilise CUDA pour la séparation si la mémoire disponible le permet. La reconnaissance des frappes et la grille restent sur le processeur. Le budget vidéo est appliqué aux moteurs séparément. Le pilote et les bibliothèques peuvent occuper de la mémoire supplémentaire. Si une analyse échoue sur le GPU, Orpheus la retente sur le processeur.
+**Réglages** se trouve en bas à gauche. Studio est le mode initial. Standard et Détaillée restent disponibles. Le moteur utilise CUDA pour la séparation si la mémoire disponible le permet. La reconnaissance des frappes et la grille restent sur le processeur. Le budget vidéo est appliqué aux moteurs séparément. Le pilote et les bibliothèques peuvent occuper de la mémoire supplémentaire. Si une analyse échoue sur le GPU, Orpheus la retente sur le processeur.
 
 **Modèles et diagnostic** vérifie les quatre empreintes et peut télécharger les versions prévues par Orpheus. Le test de calcul mesure vingt produits matriciels. Pour connaître la durée réelle, consulte **Dernières analyses**. Le démarrage sur GPU peut prendre un moment. Les réglages de volume et de vitesse ne changent pas les préférences des titres déjà ouverts.
 
@@ -82,7 +119,7 @@ Dans **Personnaliser le rythme**, ajuste les curseurs par famille, la coordinati
 - **Standard** conserve le moteur de la V1.4.
 - **Studio** est le mode par défaut. Il combine deux séparateurs et trois détections avant le recalage du tempo et l’estimation des techniques. Sa durée dépend du matériel. Les notes faibles, toms et cymbales restent à vérifier.
 - **Détaillée** utilise le modèle HTDemucs FT spécialisé pour la batterie, avec des blocs superposés à 50 %. La reconnaissance conserve OAF Drums et ADTOF. Un recalage fin cherche les attaques nettes autour des frappes détectées. Le calcul est plus long et ne garantit pas moins d’erreurs.
-- Choisis le mode à côté d’**Importer** avant de sélectionner un fichier audio. Les anciennes sessions HTML réutilisent leur analyse. Les morceaux existants restent tels quels. Pour comparer, clique sur **Réanalyser** sous la pochette.
+- Choisis le mode à côté d’**Importer** avant de sélectionner un fichier audio. Les anciennes sessions HTML réutilisent leur analyse. Les morceaux existants restent tels quels. Pour comparer, clique sur **••• → Réanalyser** sous la pochette.
 - La banque de sons du guide est incluse. Le modèle supplémentaire est déjà présent sur le PC équipé. Sur une installation depuis les sources, le premier import détaillé télécharge environ 316 Mo supplémentaires. Les fichiers audio personnels ne sont pas envoyés au fournisseur des modèles.
 
 

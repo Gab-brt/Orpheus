@@ -27,7 +27,7 @@ const act16=(id,text,fn)=>$(id).onclick=()=>task16(text,fn);
 async function settings16(){
  const d=await get('system'),c=d.config,g=d.device;
  const row=h=>esc(h.date)+' · '+esc(h.quality)+' · '+h.mode.toUpperCase()+' · '+h.seconds+' s'+(h.fallback?' · reprise CPU':'')+esc(h.error?' · '+h.error:'');
- dialog16('Moteur et réglages',
+ dialog16('Moteur et stockage',
  '<article><b>'+esc(g.name||'Processeur local')+'</b><p>'+(g.total?g.used+' / '+g.total+' Mo vidéo utilisés · GPU '+g.usage+' %<br>':'')+d.ram+' Mo de RAM disponibles · '+(d.installed?'Modules CUDA installés':'Calcul sur processeur')+'</p>'+
  '<label><input id="gpu16" type="checkbox" '+(c.gpu?'checked':'')+'>Utiliser le GPU si disponible</label>'+
  '<div class="pair"><label>Budget vidéo<select id="mem16">'+[2048,3072,4096,4608,5120,6144,7168].map(n=>'<option value="'+n+'">'+n+' Mo</option>').join('')+'</select></label><label>Analyse<select id="q16">'+$('quality').innerHTML+'</select></label></div>'+
@@ -39,6 +39,7 @@ async function settings16(){
  '<div class="row16"><button id="copy16">Créer une copie</button><select id="copies16" aria-label="Archives">'+d.copies.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select><button id="restore16" '+(d.copies.length?'':'disabled')+'>Restaurer</button></div>'+
  '<details><summary>Modèles et diagnostic</summary><div id="models16">'+Object.entries(d.models).map(([k,n])=>'<p>'+esc(k)+' · '+mb(n)+'</p>').join('')+'</div><div class="row16"><button id="check16">Vérifier</button><button id="repair16">Installer / réparer</button><button id="bench16">Test de calcul</button></div><p>Les versions sont fixées par Orpheus. Seuls les fichiers absents ou altérés sont téléchargés. Le test utilise les réglages enregistrés.</p></details>'+
  '<details><summary>Dernières analyses · '+d.history.length+'</summary><p>'+d.history.map(row).join('<br>')+'</p></details>');
+ $('leave16').textContent='Retour';$('leave16').onclick=()=>settings17('Moteur et GPU');
  $('mem16').value=c.memory;$('q16').value=c.quality;
  act16('cfg16','Enregistrement…',async()=>{
    await post16('saveConfig',{gpu:$('gpu16').checked,memory:+$('mem16').value,quality:$('q16').value,speed:+$('speed16').value,volume:+$('vol16').value,music:$('music16').value,archives:$('archives16').value,autoBackup:$('auto16').checked});
@@ -49,6 +50,7 @@ async function settings16(){
  });
  act16('restore16','Restauration…',async()=>{
    if(!confirm('Revenir au contenu de cette sauvegarde ? La bibliothèque actuelle sera archivée.'))return message16('');
+   if(current){closePlayer17();await saving}
    await post16('restore',{name:$('copies16').value});location.reload()
  });
  for(const [id,path] of [['check16','verify'],['repair16','repair']])act16(id,'Vérification des empreintes…',async()=>{
@@ -60,6 +62,7 @@ async function settings16(){
 }
 $('settings').onclick=settings16;
 async function proposal(id){
+ if(current?.id===id){closePlayer17();await saving}
  const d=await get('compare/'+id),song=songs.find(s=>s.id===id);
  const summary=(item,name,btn)=>'<article><b>'+name+'</b><p class="stat">'+item.hits+' frappes</p><p>'+item.bpm+' BPM · '+item.bars+' mesures<br>'+item.sections+' sections'+(item.uncertain==null?'':' · '+item.uncertain+' à vérifier')+'</p><button id="'+btn+'">Écouter et voir</button></article>';
  dialog16(song.title,(d.new?
